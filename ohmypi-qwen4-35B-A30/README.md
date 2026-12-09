@@ -15,31 +15,35 @@ bytes as the root engine; no code is shared with `src/`. The zone assets are
 
 This started as "read the handoff file in this directory" and ended as the
 single-file engine above. Every prompt below is verbatim from the session
-transcript. The session ran against a local model, so there are no API bills;
-per-prompt token counts aren't metered either, hence Cost N/A throughout.
+transcript. Durations, call counts and output tokens are measured from that
+transcript: prompt time to the last completed model call of the turn, and the
+sum of each call's output usage. The session ran against a local model — the
+logs' cost fields are all zero — so Cost is N/A throughout. Prompts 3 and 17
+landed while the previous prompt's model call was still in flight, so they got
+no dedicated calls; their work is counted under the following row.
 
-| # | Prompt | Cost |
-|---|---|---|
-| 1 | read the handoff file in this directory | N/A |
-| 2 | i started this project using opencode (same model you're running) and it's a mess with weird wire frames that don't look right at all (a previous version with claude opus 5 worked great and had walls with textures), see if you can fix it to render proper walls, textures, etc. | N/A |
-| 3 | do everything you can, i'm going to step away, so run fully autonomously and accomplish as much as you can | N/A |
-| 4 | you can read anything from the original data directory that you need https://github.com/wesparish/eq-js-zoneloader/tree/main/data don't peek at the other files opus generated though, i want you to do your own work | N/A |
-| 5 | also it's weird that the gnolls are "billboards" instead of 3d textured characters, don't the 3d data files have the characters shapes encoded somehow to go with the textures? | N/A |
-| 6 | great, keep working through all of it | N/A |
-| 7 | also, can you set it up to run locally from the static html file instead of requiring a web server? not sure why the opencode did that | N/A |
-| 8 | the x-axis (left/right) is reversed) | N/A |
-| 9 | actually, movement in general looks wrong, not sure what's off, but ws and ad seem todo the same reversed thing? | N/A |
-| 10 | mouselook is totally fixed, but wasd is still broken - seems to move along the same axis (all keys), despite what direction i'm looking, w should move "forward", not move in the same direction regardless of my look | N/A |
-| 11 | also, after initially loading, i'm falling through the world until i hit space bar to "reset" | N/A |
-| 12 | wasd still only goes in a straight line, regardless of where i'm looking | N/A |
-| 13 | still fall through the world on initial loading | N/A |
-| 14 | ok the falling is fixed, but wasd still only goes one direction no matter where i'm looking, wasd all move in the same straight line forward and backwards from the staring direction you're facing | N/A |
-| 15 | as a test, walk forward, then yaw left 90, then walk forward again | N/A |
-| 16 | this looks great! https://github.com/wesparish/eq-js-zoneloader/tree/main lets add a new top-level folder here called ohmypi-qwen4-35B-A30 and put everything under this folder with a README.md similar to what's already in the project, i'll refactor the other work into a subdirectory separately, push a branch to the repo when you're done | N/A |
-| 17 | you can reference the pre-existing data folder at the top level, lets not commit the same binary files twice | N/A |
-| 18 | ignore the existing src and test top-level folders | N/A |
-| 19 | can you add the "Vibe-coded in" section with a similar prompts table from our history? you can set Cost to N/A for every row | N/A |
-| | **19 prompts** | **N/A** |
+| # | Duration | Prompt | API calls | Output tok | Cost |
+|---|---|---|---|---|---|
+| 1 | 0m50s | read the handoff file in this directory | 10 | 2,473 | N/A |
+| 2 | 6m47s | i started this project using opencode (same model you're running) and it's a mess with weird wire frames that don't look right at all (a previous version with claude opus 5 worked great and had walls with textures), see if you can fix it to render proper walls, textures, etc. | 9 | 30,155 | N/A |
+| 3 | — | do everything you can, i'm going to step away, so run fully autonomously and accomplish as much as you can | — | — | N/A |
+| 4 | 55m16s | you can read anything from the original data directory that you need https://github.com/wesparish/eq-js-zoneloader/tree/main/data don't peek at the other files opus generated though, i want you to do your own work | 51 | 160,749 | N/A |
+| 5 | 1m55s | also it's weird that the gnolls are "billboards" instead of 3d textured characters, don't the 3d data files have the characters shapes encoded somehow to go with the textures? | 2 | 5,538 | N/A |
+| 6 | 3m37s | great, keep working through all of it | 3 | 14,404 | N/A |
+| 7 | 62m24s | also, can you set it up to run locally from the static html file instead of requiring a web server? not sure why the opencode did that | 106 | 121,505 | N/A |
+| 8 | 0m52s | the x-axis (left/right) is reversed) | 6 | 3,876 | N/A |
+| 9 | 3m13s | actually, movement in general looks wrong, not sure what's off, but ws and ad seem todo the same reversed thing? | 11 | 9,853 | N/A |
+| 10 | 7m34s | mouselook is totally fixed, but wasd is still broken - seems to move along the same axis (all keys), despite what direction i'm looking, w should move "forward", not move in the same direction regardless of my look | 6 | 12,454 | N/A |
+| 11 | 14m17s | also, after initially loading, i'm falling through the world until i hit space bar to "reset" | 28 | 38,617 | N/A |
+| 12 | 0m34s | wasd still only goes in a straight line, regardless of where i'm looking | 1 | 2,216 | N/A |
+| 13 | 14m54s | still fall through the world on initial loading | 56 | 42,655 | N/A |
+| 14 | 0m48s | ok the falling is fixed, but wasd still only goes one direction no matter where i'm looking, wasd all move in the same straight line forward and backwards from the staring direction you're facing | 1 | 3,296 | N/A |
+| 15 | 3m6s | as a test, walk forward, then yaw left 90, then walk forward again | 8 | 7,790 | N/A |
+| 16 | 5m21s | this looks great! https://github.com/wesparish/eq-js-zoneloader/tree/main lets add a new top-level folder here called ohmypi-qwen4-35B-A30 and put everything under this folder with a README.md similar to what's already in the project, i'll refactor the other work into a subdirectory separately, push a branch to the repo when you're done | 3 | 5,348 | N/A |
+| 17 | — | you can reference the pre-existing data folder at the top level, lets not commit the same binary files twice | — | — | N/A |
+| 18 | 4m0s | ignore the existing src and test top-level folders | 13 | 10,843 | N/A |
+| 19 | 1m34s | can you add the "Vibe-coded in" section with a similar prompts table from our history? you can set Cost to N/A for every row | 5 | 7,077 | N/A |
+| | **187m1s** | **19 prompts** | **319** | **478,849** | **N/A** |
 
 ## Running
 
