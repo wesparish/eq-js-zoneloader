@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>BLACKBURROW — first-person zone explorer</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#9fd8ff}
+#gl{position:absolute;inset:0;width:100vw;height:100vh;display:block;cursor:crosshair}
+#mini{position:absolute;top:14px;right:14px;border:1px solid #1e3a52;border-radius:8px;background:rgba(1,8,16,.85);box-shadow:0 4px 30px #000c;cursor:pointer}
+#mini.hide{display:none}
+.panel{position:absolute;background:rgba(2,10,20,.74);border:1px solid #1e3a52;border-radius:8px;padding:10px 14px}
+#hud{top:14px;left:14px;font-size:12px;line-height:1.6;min-width:252px}
+#hud h1{margin:0;font-size:18px;letter-spacing:4px;color:#d8f0ff;text-shadow:0 0 14px #37a2ff99}
+#hud .sub{color:#5b7a94;font-size:11px;margin:2px 0 8px;line-height:1.5}
+.row{display:flex;justify-content:space-between;gap:16px}
+.k{color:#5b7a94}
+#help{bottom:14px;left:14px;font-size:12px;line-height:2;color:#b9d8ee}
+#help.hide{display:none}
+#help b{display:inline-block;min-width:56px;color:#fff;background:#12304a;border:1px solid #2a5578;border-radius:4px;padding:0 6px;margin-right:8px;font-family:ui-monospace,Consolas,monospace;font-size:11px;text-align:center}
+#names{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.np{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000}
+.np.named{color:#ffd97a}
+.np.norm{color:#cfeaff}
+.np .lv{color:#8fb8d4;font-size:.8em}
+#cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#cfeaffaa;box-shadow:0 0 8px #37a2ff;pointer-events:none}
+#clickme{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);font-size:13px;letter-spacing:2px;color:#cfeaff;background:rgba(2,10,20,.7);border:1px solid #1e3a52;border-radius:20px;padding:6px 18px;pointer-events:none}
+#clickme.hide{display:none}
+#load{position:absolute;inset:0;background:radial-gradient(1100px 650px at 50% 38%,#081522,#000 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20;transition:opacity .6s}
+#load.done{opacity:0;pointer-events:none}
+#load h1{margin:0;font-size:30px;letter-spacing:10px;color:#d8f0ff;text-shadow:0 0 24px #37a2ff}
+#load .sub{color:#5b7a94;font-size:12px;letter-spacing:3px}
+#bar{width:360px;height:4px;background:#0d2233;border-radius:2px;overflow:hidden}
+#barfill{height:100%;width:0;background:linear-gradient(90deg,#1f6fb2,#79d4ff);transition:width .15s}
+#loadtxt{font-size:12px;color:#7fa8c4}
+#err{color:#ff9d9d;font-size:13px;max-width:560px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="mini" width="264" height="264"></canvas>
+<div id="hud" class="panel">
+<h1>BLACKBURROW</h1>
+<div class="sub">gnoll warren · zone 17<br/>connected: qeynos hills · jaggedpine forest · everfrost peaks</div>
+<div class="row"><span class="k">pos</span><span id="hPos">–</span></div>
+<div class="row"><span class="k">fps</span><span id="hFps">–</span></div>
+<div class="row"><span class="k">geometry</span><span id="hSeg">–</span></div>
+<div class="row"><span class="k">npcs</span><span id="hNpc">–</span></div>
+<div class="row"><span class="k">map z-filter</span><span id="hZf">–</span></div>
+</div>
+<div id="help" class="panel">
+<b>W A S D</b>move &nbsp;&nbsp;<b>SHIFT</b>run &nbsp;&nbsp;<b>SPACE</b>jump<br/>
+<b>MOUSE</b>look (click canvas to capture)<br/>
+<b>F</b>fly &nbsp;&nbsp;<b>R</b>reset to spawn &nbsp;&nbsp;<b>CLICK MAP</b>teleport<br/>
+<b>N</b>npcs &nbsp;&nbsp;<b>O</b>objects &nbsp;&nbsp;<b>M</b>map &nbsp;&nbsp;<b>[ ]</b>z-range &nbsp;&nbsp;<b>X</b>all levels<br/>
+<b>H</b>hide this help
+</div>
+<div id="names"></div>
+<div id="cross"></div>
+<div id="clickme">CLICK TO EXPLORE</div>
+<div id="load">
+<h1>BLACKBURROW</h1>
+<div class="sub">FIRST-PERSON ZONE EXPLORER</div>
+<div id="bar"><div id="barfill"></div></div>
+<div id="loadtxt">booting…</div>
+<div id="err"></div>
+</div>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script src="bbdata.js"></script>
+<script>
+"use strict";
+// --- PFS (.s3d) archive reader ------------------------------------------------
+//
+// Layout: uint32 directoryOffset, char[4] "PFS ", uint32 version, then file
+// data; at directoryOffset: uint32 entryCount, then entryCount *
+// { uint32 crc, uint32 dataOffset, uint32 inflatedSize }.
+//
+// Each blob is a run of chunks { uint32 deflatedLen, uint32 inflatedLen,
+// byte[deflatedLen] } repeated until inflatedSize bytes come out. The entry
+// with crc 0x61580AC9 is not a file: it holds the filename table (uint32
+// count, then count * { uint32 len, char[len] } including a trailing NUL).
+// Real entries pair up with those names in ascending dataOffset order.
+async function inflateChunks(buf,dv,offset,inflatedSize){
+  const out=new Uint8Array(inflatedSize);
+  let written=0,p=offset;
+  while(written<inflatedSize){
+    const deflatedLen=dv.getUint32(p,true);
+    const chunkLen=dv.getUint32(p+4,true);
+    p+=8;
+    const ds=new DecompressionStream('deflate');
+    const ab=await new Response(new Blob([buf.subarray(p,p+deflatedLen)]).stream().pipeThrough(ds)).arrayBuffer();
+    const chunk=new Uint8Array(ab);
+    out.set(chunk.subarray(0,inflatedSize-written),written);
+    written+=chunk.length;
+    p+=deflatedLen;
+    if(chunkLen===0) break;
+  }
+  return out;
+}
+
+/** Reads an .s3d and returns a Map of lowercased filename -> Uint8Array. */
+async function readPFSArchive(buf){
+  const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+  if(buf.byteLength<16||String.fromCharCode(buf[4],buf[5],buf[6],buf[7])!=='PFS ')
+    throw new Error('not a PFS archive');
+  const dirOff=dv.getUint32(0,true);
+  const count=dv.getUint32(dirOff,true);
+  let nameEntry=null;
+  const entries=[];
+  for(let i=0;i<count;i++){
+    const p=dirOff+4+i*12;
+    const e={crc:dv.getUint32(p,true),offset:dv.getUint32(p+4,true),size:dv.getUint32(p+8,true)};
+    if(e.crc===0x61580ac9) nameEntry=e;
+    else entries.push(e);
+  }
+  if(!nameEntry) throw new Error('PFS archive has no filename table');
+  const nameBlob=await inflateChunks(buf,dv,nameEntry.offset,nameEntry.size);
+  const ndv=new DataView(nameBlob.buffer,nameBlob.byteOffset,nameBlob.byteLength);
+  const nameCount=ndv.getUint32(0,true);
+  const names=[];
+  let np=4;
+  for(let i=0;i<nameCount;i++){
+    const len=ndv.getUint32(np,true);
+    np+=4;
+    let s='';
+    for(let j=0;j<len-1;j++) s+=String.fromCharCode(nameBlob[np+j]);
+    names.push(s.toLowerCase());
+    np+=len;
+  }
+  entries.sort((a,b)=>a.offset-b.offset);
+  const files=new Map();
+  for(let i=0;i<entries.length;i++){
+    files.set(names[i]||('unnamed_'+i),await inflateChunks(buf,dv,entries[i].offset,entries[i].size));
+  }
+  return files;
+}
+// --- texture containers: 8/24/32-bit BMP and DDS (DXT1/3/5) -------------------
+// Dispatch on magic, not extension: some repacks store DDS payloads under .bmp
+// filenames, so the WLD-declared name lies about the format.
+function decodeBMP(buf){
+  const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+  if(buf.length<54||dv.getUint16(0,true)!==0x4d42) return null; // 'BM'
+  const pixelOffset=dv.getUint32(10,true);
+  const headerSize=dv.getUint32(14,true);
+  const width=dv.getInt32(18,true);
+  let height=dv.getInt32(22,true);
+  const bpp=dv.getUint16(28,true);
+  if(dv.getUint32(30,true)!==0) return null; // RLE is never used by EQ art
+  const flip=height>0; // positive height = bottom-up
+  height=Math.abs(height);
+  if(width<1||height<1||width>4096||height>4096) return null;
+  const rgba=new Uint8Array(width*height*4);
+  const rowSize=Math.floor((bpp*width+31)/32)*4;
+  let keyed=false;
+  if(bpp===8){
+    let palCount=dv.getUint32(46,true);
+    if(palCount===0) palCount=256;
+    const palOff=14+headerSize;
+    const pal=new Uint8Array(256*4);
+    for(let i=0;i<palCount;i++){ // BMP palettes are BGRX
+      pal[i*4]=buf[palOff+i*4+2];
+      pal[i*4+1]=buf[palOff+i*4+1];
+      pal[i*4+2]=buf[palOff+i*4];
+      pal[i*4+3]=255;
+    }
+    // EQ marks cutout textures by putting the key colour in slot 0.
+    keyed=(pal[0]>200&&pal[1]<60&&pal[2]>200)||(pal[0]===0&&pal[1]===0&&pal[2]===0);
+    for(let y=0;y<height;y++){
+      const src=pixelOffset+(flip?height-1-y:y)*rowSize;
+      for(let x=0;x<width;x++){
+        const idx=buf[src+x],d=(y*width+x)*4;
+        rgba[d]=pal[idx*4];
+        rgba[d+1]=pal[idx*4+1];
+        rgba[d+2]=pal[idx*4+2];
+        rgba[d+3]=keyed&&idx===0?0:255;
+      }
+    }
+  }else if(bpp===24||bpp===32){
+    const stride=bpp/8;
+    for(let y=0;y<height;y++){
+      const src=pixelOffset+(flip?height-1-y:y)*rowSize;
+      for(let x=0;x<width;x++){
+        const s=src+x*stride,d=(y*width+x)*4;
+        rgba[d]=buf[s+2];
+        rgba[d+1]=buf[s+1];
+        rgba[d+2]=buf[s];
+        rgba[d+3]=bpp===32?buf[s+3]:255;
+      }
+    }
+  }else return null;
+  return {width,height,rgba,keyed};
+}
+
+function dxtBlockColors(dv,off,out){
+  const c0=dv.getUint16(off,true),c1=dv.getUint16(off+2,true);
+  const r=[((c0>>11)&31)*255/31,((c1>>11)&31)*255/31];
+  const g=[((c0>>5)&63)*255/63,((c1>>5)&63)*255/63];
+  const b=[(c0&31)*255/31,(c1&31)*255/31];
+  out[0]=[r[0],g[0],b[0],255];
+  out[1]=[r[1],g[1],b[1],255];
+  if(c0>c1){
+    out[2]=[(2*r[0]+r[1])/3,(2*g[0]+g[1])/3,(2*b[0]+b[1])/3,255];
+    out[3]=[(r[0]+2*r[1])/3,(g[0]+2*g[1])/3,(b[0]+2*b[1])/3,255];
+  }else{
+    out[2]=[(r[0]+r[1])/2,(g[0]+g[1])/2,(b[0]+b[1])/2,255];
+    out[3]=[0,0,0,0]; // DXT1 1-bit alpha
+  }
+  return dv.getUint32(off+4,true);
+}
+
+function decodeDDS(buf){
+  const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+  if(buf.length<128||dv.getUint32(0,true)!==0x20534444) return null; // 'DDS '
+  const height=dv.getUint32(12,true);
+  const width=dv.getUint32(16,true);
+  const fourCC=dv.getUint32(84,true);
+  const dxt={0x31545844:1,0x33545844:3,0x35545844:5}[fourCC];
+  const rgba=new Uint8Array(width*height*4);
+  let p=128;
+  if(!dxt){
+    if(dv.getUint32(88,true)!==32) return null; // uncompressed A8R8G8B8 only
+    for(let i=0;i<width*height;i++){
+      rgba[i*4]=buf[p+i*4+2];
+      rgba[i*4+1]=buf[p+i*4+1];
+      rgba[i*4+2]=buf[p+i*4];
+      rgba[i*4+3]=buf[p+i*4+3];
+    }
+    return {width,height,rgba,keyed:false};
+  }
+  const colors=[null,null,null,null];
+  const blocksW=Math.max(1,width>>2),blocksH=Math.max(1,height>>2);
+  for(let by=0;by<blocksH;by++){
+    for(let bx=0;bx<blocksW;bx++){
+      let alpha=-1,alphaBits=null,a0=0,a1=0;
+      if(dxt===3){ alpha=p; p+=8; }
+      else if(dxt===5){
+        a0=buf[p]; a1=buf[p+1];
+        alphaBits=buf.subarray(p+2,p+8);
+        p+=8;
+      }
+      const bits=dxtBlockColors(dv,p,colors);
+      p+=8;
+      for(let py=0;py<4;py++){
+        for(let px=0;px<4;px++){
+          const i=py*4+px;
+          const c=colors[(bits>>(i*2))&3];
+          const x=bx*4+px,y=by*4+py;
+          if(x>=width||y>=height) continue;
+          const d=(y*width+x)*4;
+          rgba[d]=c[0]; rgba[d+1]=c[1]; rgba[d+2]=c[2];
+          let a=c[3];
+          if(dxt===3){
+            const nib=buf[alpha+(i>>1)];
+            a=((i&1)?(nib>>4):(nib&15))*17;
+          }else if(dxt===5){
+            const shift=i*3,byteIdx=shift>>3,bitIdx=shift&7;
+            let code=(alphaBits[byteIdx]>>bitIdx)&7;
+            if(bitIdx>5) code|=(alphaBits[byteIdx+1]<<(8-bitIdx))&7;
+            if(code===0) a=a0;
+            else if(code===1) a=a1;
+            else if(a0>a1) a=((8-code)*a0+(code-1)*a1)/7;
+            else if(code===6) a=0;
+            else if(code===7) a=255;
+            else a=((6-code)*a0+(code-1)*a1)/5;
+          }
+          rgba[d+3]=a;
+        }
+      }
+    }
+  }
+  return {width,height,rgba,keyed:false};
+}
+
+function decodeImage(name,buf){
+  if(!buf||buf.length<4) return null;
+  if(buf[0]===0x44&&buf[1]===0x44&&buf[2]===0x53&&buf[3]===0x20) return decodeDDS(buf);
+  if(buf[0]===0x42&&buf[1]===0x4d) return decodeBMP(buf);
+  return null;
+}
+// --- WLD parser (old format 0x00015500, the one Trilogy/Quarm zones ship) -----
+//
+// Header: uint32 magic 0x54503D02, version, fragmentCount, bspRegionCount,
+// unknown, stringHashSize, unknown, then the obfuscated string table.
+// Followed by fragmentCount records of uint32 size + uint32 type + size bytes
+// of data whose first 4 bytes are a nameRef (< 0 indexes the string table at
+// -nameRef; >= 0 means "no name").
+const WLD_MAGIC=0x54503d02;
+const WLD_VERSION=0x00015500;
+const HASH_KEY=[0x95,0x3a,0xc5,0x2a,0x95,0x7a,0x95,0x6a];
+
+function decodeStringHash(bytes){
+  const out=new Uint8Array(bytes.length);
+  for(let i=0;i<bytes.length;i++) out[i]=bytes[i]^HASH_KEY[i%8];
+  return out;
+}
+
+/** Strings inside 0x03 fragments use the same XOR key, restarting at index 0. */
+function decodeEncodedString(bytes){
+  let s='';
+  for(let i=0;i<bytes.length;i++){
+    const c=bytes[i]^HASH_KEY[i%8];
+    if(c===0) break;
+    s+=String.fromCharCode(c);
+  }
+  return s;
+}
+
+function WReader(buf,offset,length){
+  this.dv=new DataView(buf.buffer,buf.byteOffset+offset,length);
+  this.buf=buf.subarray(offset,offset+length);
+  this.p=0;
+}
+WReader.prototype={
+  i8(){return this.dv.getInt8(this.p++);},
+  u8(){return this.dv.getUint8(this.p++);},
+  i16(){const v=this.dv.getInt16(this.p,true);this.p+=2;return v;},
+  u16(){const v=this.dv.getUint16(this.p,true);this.p+=2;return v;},
+  i32(){const v=this.dv.getInt32(this.p,true);this.p+=4;return v;},
+  u32(){const v=this.dv.getUint32(this.p,true);this.p+=4;return v;},
+  f32(){const v=this.dv.getFloat32(this.p,true);this.p+=4;return v;},
+  skip(n){this.p+=n;},
+};
+Object.defineProperty(WReader.prototype,'remaining',{get(){return this.dv.byteLength-this.p;}});
+
+const WLD_PARSERS={
+  // 0x03 BitmapName — the actual texture filenames.
+  0x03:(f,r)=>{
+    r.i32(); // count-1; unreliable, so read until the data runs out instead
+    f.files=[];
+    while(r.remaining>=2){
+      const len=r.u16();
+      if(len===0||len>r.remaining) break;
+      f.files.push(decodeEncodedString(r.buf.subarray(r.p,r.p+len)).toLowerCase());
+      r.skip(len);
+    }
+  },
+  // 0x04 BitmapInfo — one or more 0x03 refs; >1 frame means an animated texture.
+  0x04:(f,r)=>{
+    const flags=r.u32();
+    const frameCount=r.u32();
+    if(flags&0x08) f.currentFrame=r.i32();
+    if(flags&0x04) f.animationDelayMs=r.i32();
+    f.animated=(flags&0x08)!==0;
+    f.bitmapRefs=[];
+    for(let i=0;i<frameCount;i++) f.bitmapRefs.push(r.i32());
+  },
+  // 0x05 BitmapInfoReference
+  0x05:(f,r)=>{ f.ref=r.i32(); },
+  // 0x30 Material
+  0x30:(f,r)=>{
+    f.flags=r.u32();
+    f.renderMethod=r.u32();
+    f.rgbPen=r.u32();
+    f.brightness=r.f32();
+    f.scaledAmbient=r.f32();
+    f.ref=r.i32(); // -> 0x05
+  },
+  // 0x31 MaterialList
+  0x31:(f,r)=>{
+    r.u32(); // flags
+    const count=r.u32();
+    f.materialRefs=[];
+    for(let i=0;i<count;i++) f.materialRefs.push(r.i32());
+  },
+  // 0x36 Mesh
+  0x36:(f,r)=>{
+    f.flags=r.u32();
+    f.materialListRef=r.i32();
+    f.animationRef=r.i32();
+    r.i32(); r.i32(); // unused fragment refs
+    f.center=[r.f32(),r.f32(),r.f32()];
+    r.u32(); r.u32(); r.u32(); // params2
+    f.maxDist=r.f32();
+    f.min=[r.f32(),r.f32(),r.f32()];
+    f.max=[r.f32(),r.f32(),r.f32()];
+
+    const vertexCount=r.u16();
+    const uvCount=r.u16();
+    const normalCount=r.u16();
+    const colorCount=r.u16();
+    const polyCount=r.u16();
+    const vertexPieceCount=r.u16();
+    const polyTexCount=r.u16();
+    const vertexTexCount=r.u16();
+    r.u16(); // size9
+    const scaleBits=r.u16();
+    const scale=1/(1<<scaleBits);
+
+    const positions=new Float32Array(vertexCount*3);
+    for(let i=0;i<vertexCount;i++){
+      positions[i*3]=f.center[0]+r.i16()*scale;
+      positions[i*3+1]=f.center[1]+r.i16()*scale;
+      positions[i*3+2]=f.center[2]+r.i16()*scale;
+    }
+    const uvs=new Float32Array(vertexCount*2);
+    for(let i=0;i<uvCount;i++){
+      uvs[i*2]=r.i16()/256;
+      uvs[i*2+1]=r.i16()/256;
+    }
+    const normals=new Float32Array(vertexCount*3);
+    for(let i=0;i<normalCount;i++){
+      normals[i*3]=r.i8()/127;
+      normals[i*3+1]=r.i8()/127;
+      normals[i*3+2]=r.i8()/127;
+    }
+    const colors=new Uint8Array(vertexCount*4).fill(255);
+    for(let i=0;i<colorCount;i++){ // stored BGRA
+      const b=r.u8(),g=r.u8(),rr=r.u8(),a=r.u8();
+      colors[i*4]=rr; colors[i*4+1]=g; colors[i*4+2]=b; colors[i*4+3]=a;
+    }
+    const indices=new Uint32Array(polyCount*3);
+    const polyFlags=new Uint16Array(polyCount);
+    for(let i=0;i<polyCount;i++){
+      polyFlags[i]=r.u16();
+      indices[i*3]=r.u16();
+      indices[i*3+1]=r.u16();
+      indices[i*3+2]=r.u16();
+    }
+    // Bone assignments: runs of vertices belonging to one skeleton piece.
+    f.vertexPieces=[];
+    for(let i=0;i<vertexPieceCount;i++) f.vertexPieces.push({count:r.u16(),index:r.u16()});
+    // Material runs: consecutive triangles sharing one material index.
+    f.polyRuns=[];
+    for(let i=0;i<polyTexCount;i++) f.polyRuns.push({count:r.u16(),material:r.u16()});
+
+    f.positions=positions;
+    f.uvs=uvs;
+    f.normals=normals;
+    f.colors=colors;
+    f.indices=indices;
+    f.polyFlags=polyFlags;
+    f.vertexCount=vertexCount;
+    f.hasUVs=uvCount>0;
+  },
+  // 0x2D MeshReference
+  0x2d:(f,r)=>{ f.ref=r.i32(); },
+  // 0x10 SkeletonHierarchy — the bone tree for a character model.
+  0x10:(f,r)=>{
+    const flags=r.u32();
+    const boneCount=r.u32();
+    f.polyhedronRef=r.i32();
+    if(flags&0x01){ r.i32(); r.i32(); r.i32(); }
+    if(flags&0x02) f.boundingRadius=r.f32();
+    f.bones=[];
+    for(let i=0;i<boneCount;i++){
+      const bone={
+        nameRef:r.i32(),
+        flags:r.u32(),
+        trackRef:r.i32(), // -> 0x13 -> 0x12
+        meshRef:r.i32(),  // -> 0x2D, when a mesh hangs off this bone
+        children:[],
+      };
+      const childCount=r.u32();
+      for(let c=0;c<childCount;c++) bone.children.push(r.i32());
+      f.bones.push(bone);
+    }
+    // Meshes belonging to this skeleton: body first, then head/variant meshes.
+    f.meshRefs=[];
+    if(flags&0x200){
+      const count=r.u32();
+      for(let i=0;i<count;i++) f.meshRefs.push(r.i32());
+    }
+  },
+  // 0x11 SkeletonHierarchyReference
+  0x11:(f,r)=>{ f.ref=r.i32(); },
+  // 0x12 TrackDef — animation frames. Frame 0 is the bind pose.
+  0x12:(f,r)=>{
+    r.u32(); // flags
+    const frameCount=r.u32();
+    f.frames=[];
+    for(let i=0;i<frameCount;i++){
+      // Eight int16s. The trailing value is the shift denominator: ALL_TRACKDEF
+      // has a zero there with a nonzero leading value, which only parses if the
+      // rotation denominator comes first.
+      const rw=r.i16(),rx=r.i16(),ry=r.i16(),rz=r.i16();
+      const sx=r.i16(),sy=r.i16(),sz=r.i16(),sd=r.i16();
+      const t=sd!==0?1/sd:0;
+      f.frames.push({
+        translation:[sx*t,sy*t,sz*t],
+        rotation:[rx,ry,rz,rw], // normalized at use; (0,0,0,denom) is identity
+      });
+    }
+  },
+  // 0x13 TrackReference
+  0x13:(f,r)=>{ f.ref=r.i32(); },
+  // 0x32 VertexColorList — per-instance baked lighting for a placed object.
+  0x32:(f,r)=>{
+    r.i32();
+    const count=r.u32();
+    r.i32(); r.i32(); r.i32();
+    f.colorCount=count;
+    const colors=new Uint8Array(count*4);
+    for(let i=0;i<count;i++){
+      const b=r.u8(),g=r.u8(),rr=r.u8(),a=r.u8();
+      colors[i*4]=rr; colors[i*4+1]=g; colors[i*4+2]=b; colors[i*4+3]=a;
+    }
+    f.colors=colors;
+  },
+  // 0x33 VertexColorReference
+  0x33:(f,r)=>{ f.ref=r.i32(); },
+  // 0x14 ActorDef — the named thing an 0x15 instance points at.
+  0x14:(f,r)=>{
+    const flags=r.u32();
+    f.callbackRef=r.i32();
+    const actionCount=r.u32();
+    const fragRefCount=r.u32();
+    f.boundsRef=r.i32();
+    if(flags&0x01) r.i32();
+    if(flags&0x02) r.skip(28);
+    // Each action is a list of LOD entries: (fragment index, max render distance).
+    for(let i=0;i<actionCount;i++){
+      const lodCount=r.u32();
+      for(let j=0;j<lodCount;j++){ r.i32(); r.f32(); }
+    }
+    f.refs=[];
+    for(let i=0;i<fragRefCount;i++) f.refs.push(r.i32());
+  },
+  // 0x15 ActorInstance — object placement in the zone.
+  // The instance itself is unnamed; the second field is a *string* ref naming the
+  // ACTORDEF to spawn, which lives in the matching _obj.s3d.
+  0x15:(f,r,wld)=>{
+    f.actorDef=wld.nameAt(r.i32());
+    f.flags=r.u32();
+    f.fragment1=r.i32();
+    f.position=[r.f32(),r.f32(),r.f32()];
+    // Heading, stored as 512ths of a full turn about Z. Pitch/roll are present
+    // but unused by every placement in the zones this targets.
+    const rotZ=r.f32(),rotY=r.f32(),rotX=r.f32();
+    const turn=(v)=>(v/512)*Math.PI*2;
+    f.rotation=[turn(rotX),turn(rotY),turn(rotZ)];
+    r.f32(); // params1
+    const scaleY=r.f32(),scaleX=r.f32();
+    const s=scaleY||scaleX||1;
+    f.scale=[s,s,s];
+    f.vertexColorRef=r.i32();
+  },
+};
+
+function parseWLD(buf){
+  const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+  const magic=dv.getUint32(0,true);
+  if(magic!==WLD_MAGIC) throw new Error('bad WLD magic 0x'+magic.toString(16));
+  const version=dv.getUint32(4,true);
+  if(version!==WLD_VERSION) throw new Error('unsupported WLD version 0x'+version.toString(16));
+  const fragmentCount=dv.getUint32(8,true);
+  const hashSize=dv.getUint32(20,true);
+
+  const stringTable=decodeStringHash(buf.subarray(28,28+hashSize));
+  const nameAt=(ref)=>{
+    if(ref>=0) return '';
+    let i=-ref,s='';
+    while(i<stringTable.length&&stringTable[i]!==0) s+=String.fromCharCode(stringTable[i++]);
+    return s;
+  };
+
+  // Pass 1: slice the fragment list. Indices are 1-based in cross-references.
+  const raw=[];
+  let p=28+hashSize;
+  for(let i=0;i<fragmentCount;i++){
+    const size=dv.getUint32(p,true);
+    const type=dv.getUint32(p+4,true);
+    raw.push({type,offset:p+8,size});
+    p+=8+size;
+    if(p>buf.length) throw new Error('fragment '+i+' overruns file');
+  }
+
+  const wld={
+    version,nameAt,
+    fragments:new Array(raw.length+1).fill(null), // 1-based
+    byType:new Map(),
+    byName:new Map(),
+  };
+  for(let i=0;i<raw.length;i++){
+    const {type,offset,size}=raw[i];
+    const r=new WReader(buf,offset,size);
+    const nameRef=r.i32();
+    const frag={index:i+1,type,name:nameAt(nameRef),nameRef};
+    const parse=WLD_PARSERS[type];
+    if(parse){
+      try{ parse(frag,r,wld); }catch(e){ frag.error=e.message; }
+    }
+    wld.fragments[i+1]=frag;
+    if(!wld.byType.has(type)) wld.byType.set(type,[]);
+    wld.byType.get(type).push(frag);
+    if(frag.name) wld.byName.set(frag.name,frag);
+  }
+  return wld;
+}
+
+/** Resolves a material fragment to its texture filename(s) and render mode. */
+function materialTextures(wld,matFrag){
+  const out={files:[],animated:false,delayMs:0};
+  const bmpInfoRef=wld.fragments[matFrag.ref];
+  if(!bmpInfoRef) return out;
+  const bmpInfo=wld.fragments[bmpInfoRef.ref];
+  if(!bmpInfo||!bmpInfo.bitmapRefs) return out;
+  out.animated=bmpInfo.bitmapRefs.length>1;
+  out.delayMs=bmpInfo.animationDelayMs||0;
+  for(const ref of bmpInfo.bitmapRefs){
+    const names=wld.fragments[ref];
+    if(names&&names.files) out.files.push(...names.files);
+  }
+  return out;
+}
+// --- zone assembly: parsed WLD -> render-ready batches -----------------------
+//
+// EQ is Z-up; WebGL here is Y-up. We map (x, y, z)eq -> (x, z, -y)gl, which is
+// a -90 degree rotation about X and therefore preserves winding/handedness.
+const RENDER={INVISIBLE:0x00,OPAQUE:0x01,TRANSPARENT_50:0x05,TRANSPARENT_75:0x09,TRANSPARENT_25:0x0a,MASKED:0x13};
+
+function renderModeOf(material){
+  return material?material.renderMethod&0x7fffffff:RENDER.OPAQUE;
+}
+
+/** Per-material accumulator that merges many small meshes into a few big buffers. */
+class BatchBuilder{
+  constructor(){ this.batches=new Map(); }
+  get(key,meta){
+    let b=this.batches.get(key);
+    if(!b){
+      b=Object.assign({key,positions:[],uvs:[],normals:[],colors:[],indices:[],vertexCount:0},meta);
+      this.batches.set(key,b);
+    }
+    return b;
+  }
+  /**
+   * Appends one material-run of `mesh` into its batch, optionally transformed.
+   * `xform` is a 4x4 column-major matrix or null.
+   */
+  addRun(batch,mesh,firstTri,triCount,xform,normalXform,vertexColors){
+    const remap=new Map();
+    const idx=(vi)=>{
+      let n=remap.get(vi);
+      if(n!==undefined) return n;
+      n=batch.vertexCount++;
+      remap.set(vi,n);
+      let x=mesh.positions[vi*3],y=mesh.positions[vi*3+1],z=mesh.positions[vi*3+2];
+      let nx=mesh.normals[vi*3],ny=mesh.normals[vi*3+1],nz=mesh.normals[vi*3+2];
+      if(xform){
+        const tx=xform[0]*x+xform[4]*y+xform[8]*z+xform[12];
+        const ty=xform[1]*x+xform[5]*y+xform[9]*z+xform[13];
+        const tz=xform[2]*x+xform[6]*y+xform[10]*z+xform[14];
+        x=tx; y=ty; z=tz;
+        const mx=normalXform[0]*nx+normalXform[4]*ny+normalXform[8]*nz;
+        const my=normalXform[1]*nx+normalXform[5]*ny+normalXform[9]*nz;
+        const mz=normalXform[2]*nx+normalXform[6]*ny+normalXform[10]*nz;
+        nx=mx; ny=my; nz=mz;
+      }
+      // EQ -> GL axis swap
+      batch.positions.push(x,z,-y);
+      batch.normals.push(nx,nz,-ny);
+      // V is used as-is: textures decode with row 0 = the image's top row and GL
+      // maps data row 0 to t=0, so EQ's D3D-style "v=0 is the top" already lines
+      // up. Negating v here renders every sign and banner upside down.
+      batch.uvs.push(mesh.uvs[vi*2]||0,mesh.uvs[vi*2+1]||0);
+      // Placed objects carry their baked lighting per instance (0x32), not in the
+      // shared mesh, so prefer the instance list when one was supplied.
+      const src=vertexColors&&vi*4+3<vertexColors.length?vertexColors:mesh.colors;
+      batch.colors.push(src[vi*4]/255,src[vi*4+1]/255,src[vi*4+2]/255,src[vi*4+3]/255);
+      return n;
+    };
+    for(let t=firstTri;t<firstTri+triCount;t++){
+      const a=mesh.indices[t*3],b=mesh.indices[t*3+1],c=mesh.indices[t*3+2];
+      batch.indices.push(idx(a),idx(b),idx(c));
+    }
+  }
+}
+
+function makeTransform(pos,rot,scale){
+  // Rotation about Z (heading) only; pitch/roll are unused by EQ placements.
+  const cz=Math.cos(rot[2]),sz=Math.sin(rot[2]);
+  const s=scale[0];
+  return [cz*s,sz*s,0,0, -sz*s,cz*s,0,0, 0,0,s,0, pos[0],pos[1],pos[2],1];
+}
+
+function normalMatrixOf(m){
+  // Uniform scale + rotation, so the rotation part is its own normal matrix.
+  const s=Math.hypot(m[0],m[1],m[2])||1;
+  return [m[0]/s,m[1]/s,m[2]/s,0, m[4]/s,m[5]/s,m[6]/s,0, m[8]/s,m[9]/s,m[10]/s,0, 0,0,0,1];
+}
+
+/** Resolves each material in a list to a texture key, registering images as needed. */
+function resolveMaterials(wld,matListFrag,archives,textures){
+  const out=[];
+  if(!matListFrag) return out;
+  for(const ref of matListFrag.materialRefs){
+    const mat=wld.fragments[ref];
+    if(!mat){ out.push(null); continue; }
+    const info=materialTextures(wld,mat);
+    const frames=[];
+    for(const file of info.files){
+      if(!textures.has(file)){
+        let bytes=null;
+        for(const arc of archives) if(arc.has(file)){ bytes=arc.get(file); break; }
+        textures.set(file,bytes?decodeImage(file,bytes):null);
+      }
+      if(textures.get(file)) frames.push(file);
+    }
+    out.push({
+      name:mat.name,
+      mode:renderModeOf(mat),
+      frames,
+      animated:info.animated&&frames.length>1,
+      delayMs:info.delayMs||200,
+    });
+  }
+  return out;
+}
+
+/**
+ * Builds all draw batches for a zone.
+ * @param zoneArchive  Map from blackburrow.s3d
+ * @param objArchives  array of Maps from blackburrow_obj.s3d / _2_obj.s3d
+ */
+function buildZone(zoneArchive,objArchives,opts={}){
+  const textures=new Map();
+  const objectPositions=[];
+  const builder=new BatchBuilder();
+  const stats={zoneMeshes:0,zoneTris:0,objectInstances:0,objectTris:0,objectsWithBakedLight:0,missingActors:new Set()};
+
+  const zoneWldName=[...zoneArchive.keys()].find((n)=>n.endsWith('.wld')&&n!=='objects.wld'&&n!=='lights.wld');
+  const zoneWld=parseWLD(zoneArchive.get(zoneWldName));
+  const allArchives=[zoneArchive,...objArchives];
+
+  // --- static zone geometry ---
+  const zoneMatLists=new Map();
+  for(const mesh of zoneWld.byType.get(0x36)||[]){
+    if(!mesh.positions||!mesh.indices.length) continue;
+    let mats=zoneMatLists.get(mesh.materialListRef);
+    if(!mats){
+      mats=resolveMaterials(zoneWld,zoneWld.fragments[mesh.materialListRef],allArchives,textures);
+      zoneMatLists.set(mesh.materialListRef,mats);
+    }
+    stats.zoneMeshes++;
+    let tri=0;
+    for(const run of mesh.polyRuns){
+      const mat=mats[run.material];
+      if((mat&&mat.mode===RENDER.INVISIBLE)||!mat||!mat.frames.length){ tri+=run.count; continue; }
+      const batch=builder.get('z:'+mat.name,{material:mat});
+      builder.addRun(batch,mesh,tri,run.count,null,null);
+      stats.zoneTris+=run.count;
+      tri+=run.count;
+    }
+  }
+
+  // --- placed objects ---
+  // Actor definitions live in the _obj archives; placements live in the zone's
+  // objects.wld.
+  const actorMeshes=new Map(); // ACTORDEF name -> { mesh, materials }
+  for(const arc of objArchives){
+    const wldName=[...arc.keys()].find((n)=>n.endsWith('.wld'));
+    if(!wldName) continue;
+    const w=parseWLD(arc.get(wldName));
+    for(const actor of w.byType.get(0x14)||[]){
+      // 0x14 -> 0x2D (mesh reference) -> 0x36 (mesh)
+      for(const ref of actor.refs){
+        const meshRef=w.fragments[ref];
+        if(!meshRef) continue;
+        const mesh=meshRef.type===0x2d?w.fragments[meshRef.ref]:meshRef;
+        if(!mesh||mesh.type!==0x36||!mesh.positions) continue;
+        actorMeshes.set(actor.name,{
+          mesh,
+          materials:resolveMaterials(w,w.fragments[mesh.materialListRef],[arc,...allArchives],textures),
+        });
+        break;
+      }
+    }
+  }
+
+  if(opts.objects!==false&&zoneArchive.has('objects.wld')){
+    const placeWld=parseWLD(zoneArchive.get('objects.wld'));
+    for(const inst of placeWld.byType.get(0x15)||[]){
+      const actor=actorMeshes.get(inst.actorDef);
+      if(!actor){ stats.missingActors.add(inst.actorDef); continue; }
+      const xform=makeTransform(inst.position,inst.rotation,inst.scale);
+      const nxform=normalMatrixOf(xform);
+      stats.objectInstances++;
+      // Kept for spawn selection: placements cluster where a zone's content is.
+      objectPositions.push(inst.position[0],inst.position[2],-inst.position[1]);
+      // 0x15 -> 0x33 -> 0x32: this instance's baked vertex lighting.
+      const colorRef=placeWld.fragments[inst.vertexColorRef];
+      const colorList=colorRef&&colorRef.type===0x33?placeWld.fragments[colorRef.ref]:null;
+      const instColors=colorList&&colorList.colors?colorList.colors:null;
+      if(instColors) stats.objectsWithBakedLight++;
+      let tri=0;
+      const {mesh,materials}=actor;
+      for(const run of mesh.polyRuns){
+        const mat=materials[run.material];
+        if(!mat||!mat.frames.length||mat.mode===RENDER.INVISIBLE){ tri+=run.count; continue; }
+        const batch=builder.get('o:'+mat.name,{material:mat,isObject:true});
+        builder.addRun(batch,mesh,tri,run.count,xform,nxform,instColors);
+        stats.objectTris+=run.count;
+        tri+=run.count;
+      }
+    }
+  }
+
+  const batches=[...builder.batches.values()].map((b)=>({
+    material:b.material,
+    isObject:!!b.isObject,
+    isNpc:false,
+    positions:new Float32Array(b.positions),
+    uvs:new Float32Array(b.uvs),
+    normals:new Float32Array(b.normals),
+    colors:new Float32Array(b.colors),
+    indices:new Uint32Array(b.indices),
+  }));
+
+  // Sort opaque first so alpha blending composites correctly.
+  batches.sort((a,b)=>(a.material.mode===RENDER.OPAQUE?0:1)-(b.material.mode===RENDER.OPAQUE?0:1));
+
+  const bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
+  for(const b of batches){
+    if(b.isObject) continue;
+    for(let i=0;i<b.positions.length;i+=3){
+      for(let k=0;k<3;k++){
+        bounds.min[k]=Math.min(bounds.min[k],b.positions[i+k]);
+        bounds.max[k]=Math.max(bounds.max[k],b.positions[i+k]);
+      }
+    }
+  }
+
+  return {batches,textures,bounds,stats,zoneWld,objectPositions:new Float32Array(objectPositions)};
+}
+
+// --- character models: bind-pose skinning ------------------------------------
+//
+// Character mesh vertices are stored in *bone-local* space - every bone group's
+// centroid sits at the origin - so a mesh rendered as-authored collapses into a
+// ball. Each bone carries an animation track whose frame 0 is the bind pose;
+// walking the bone tree and accumulating those transforms puts the model back
+// together. Only frame 0 is used, so models stand in a static pose.
+function quatToMatrix(q,t){
+  // Normalize: tracks store rotations as integers over a shared denominator.
+  const len=Math.hypot(q[0],q[1],q[2],q[3])||1;
+  const x=q[0]/len,y=q[1]/len,z=q[2]/len,w=q[3]/len;
+  return [
+    1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,
+    2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,
+    2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,
+    t[0],t[1],t[2],1,
+  ];
+}
+
+function mul4(a,b){
+  const o=new Array(16).fill(0);
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++){
+    o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  }
+  return o;
+}
+
+const IDENTITY=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+
+/** Resolves a bone's track (0x13 -> 0x12) and returns its frame-0 transform. */
+function boneLocalMatrix(wld,bone){
+  const trackRef=wld.fragments[bone.trackRef];
+  const track=trackRef&&trackRef.type===0x13?wld.fragments[trackRef.ref]:trackRef;
+  const frame=track&&track.frames&&track.frames[0];
+  if(!frame) return IDENTITY.slice();
+  return quatToMatrix(frame.rotation,frame.translation);
+}
+
+/** Accumulates world matrices for every bone by walking the tree from the root. */
+function bindPose(wld,skeleton){
+  const world=new Array(skeleton.bones.length).fill(null);
+  const walk=(index,parent)=>{
+    const bone=skeleton.bones[index];
+    if(!bone||world[index]) return;
+    world[index]=mul4(parent,boneLocalMatrix(wld,bone));
+    for(const child of bone.children) walk(child,world[index]);
+  };
+  walk(0,IDENTITY);
+  for(let i=0;i<world.length;i++) if(!world[i]) world[i]=IDENTITY.slice();
+  return world;
+}
+
+function applyMat3(m,x,y,z){
+  return [
+    m[0]*x+m[4]*y+m[8]*z+m[12],
+    m[1]*x+m[5]*y+m[9]*z+m[13],
+    m[2]*x+m[6]*y+m[10]*z+m[14],
+  ];
+}
+
+/**
+ * Returns a copy of `mesh` with vertices moved into model space using the
+ * skeleton's bind pose. `vertexPieces` maps runs of vertices to bones.
+ */
+function skinMesh(mesh,boneMatrices){
+  const positions=new Float32Array(mesh.positions.length);
+  const normals=new Float32Array(mesh.normals.length);
+  let v=0;
+  const pieces=mesh.vertexPieces.length?mesh.vertexPieces:[{count:mesh.vertexCount,index:0}];
+  for(const piece of pieces){
+    const m=boneMatrices[piece.index]||IDENTITY;
+    for(let k=0;k<piece.count&&v<mesh.vertexCount;k++,v++){
+      const p=applyMat3(m,mesh.positions[v*3],mesh.positions[v*3+1],mesh.positions[v*3+2]);
+      positions[v*3]=p[0]; positions[v*3+1]=p[1]; positions[v*3+2]=p[2];
+      // Rotation only for normals - bind-pose transforms carry no scale.
+      const n=mesh.normals;
+      normals[v*3]=m[0]*n[v*3]+m[4]*n[v*3+1]+m[8]*n[v*3+2];
+      normals[v*3+1]=m[1]*n[v*3]+m[5]*n[v*3+1]+m[9]*n[v*3+2];
+      normals[v*3+2]=m[2]*n[v*3]+m[6]*n[v*3+1]+m[10]*n[v*3+2];
+    }
+  }
+  return Object.assign({},mesh,{positions,normals});
+}
+
+/**
+ * Character material names are <RACE><PART><SET><PIECE>_MDF. The gnoll ships
+ * four complete sets and an NPC's `texture` field selects the *set*, not the
+ * piece; substituting the piece index silently renders every NPC in set 00.
+ */
+function variantMaterial(name,texture){
+  const m=/^([A-Z]{3})([A-Z]{2})(\d\d)(\d\d)_MDF$/.exec(name);
+  if(!m||texture<0) return name;
+  return m[1]+m[2]+String(texture).padStart(2,'0')+m[4]+'_MDF';
+}
+
+/** Loads every actor definition in a _chr archive, skinned into its bind pose. */
+function buildCharacters(wld,archives,textures){
+  const models=new Map(); // "GNN" -> { meshes: [{mesh, name, materialListRef}], ... }
+  for(const skeleton of wld.byType.get(0x10)||[]){
+    if(!skeleton.bones||!skeleton.bones.length) continue;
+    const code=skeleton.name.replace(/_HS_DEF$/,'');
+    const bones=bindPose(wld,skeleton);
+    // Meshes attached to the skeleton: the body plus head/variant meshes.
+    const refs=[...skeleton.meshRefs];
+    for(const bone of skeleton.bones) if(bone.meshRef) refs.push(bone.meshRef);
+    const meshes=[];
+    for(const ref of refs){
+      const frag=wld.fragments[ref];
+      const mesh=frag&&frag.type===0x2d?wld.fragments[frag.ref]:frag;
+      if(!mesh||mesh.type!==0x36||!mesh.positions) continue;
+      if(meshes.some((m)=>m.mesh===mesh)) continue;
+      meshes.push({mesh:skinMesh(mesh,bones),name:mesh.name,materialListRef:mesh.materialListRef});
+    }
+    if(meshes.length) models.set(code,{code,meshes,boneCount:skeleton.bones.length});
+  }
+  // Register every character texture up front; variants are picked per NPC.
+  for(const mat of wld.byType.get(0x30)||[]){
+    for(const file of materialTextures(wld,mat).files){
+      if(textures.has(file)) continue;
+      let bytes=null;
+      for(const arc of archives) if(arc.has(file)){ bytes=arc.get(file); break; }
+      textures.set(file,bytes?decodeImage(file,bytes):null);
+    }
+  }
+  return models;
+}
+
+/**
+ * Builds batches for NPC spawns. `chrArchive` is the zone's _chr.s3d, `spawns`
+ * the entries from data/<zone>_npcs.json (EQ coordinates). Characters are drawn
+ * in their bind pose and are decorative only (no collision).
+ */
+function buildNPCs(chrArchive,spawns,textures){
+  const wldName=[...chrArchive.keys()].find((n)=>n.endsWith('.wld'));
+  if(!wldName) return {batches:[],labels:[],stats:{placed:0,tris:0,missing:new Set(),byModel:{}}};
+  const wld=parseWLD(chrArchive.get(wldName));
+  const models=buildCharacters(wld,[chrArchive],textures);
+
+  const builder=new BatchBuilder();
+  const labels=[];
+  const stats={placed:0,tris:0,missing:new Set(),byModel:{}};
+  const matCache=new Map();
+  const metrics=new Map();
+
+  // The spawn table's Z is the model *origin* (mid-body), not the feet - the
+  // measured median gap from spawn Z to the local floor is 3.8, which is the
+  // gnoll's own origin-to-foot distance.
+  const metricsFor=(model)=>{
+    let m=metrics.get(model.code);
+    if(m) return m;
+    let lo=Infinity,hi=-Infinity;
+    for(const entry of model.meshes){
+      const p=entry.mesh.positions;
+      for(let i=2;i<p.length;i+=3){ lo=Math.min(lo,p[i]); hi=Math.max(hi,p[i]); }
+    }
+    m={footZ:lo,height:Math.max(hi-lo,0.001)};
+    metrics.set(model.code,m);
+    return m;
+  };
+
+  // EQ's `size` is a multiplier against a nominal base of 6 (default human
+  // size), not an absolute height.
+  const BASE_SIZE=6;
+
+  for(const spawn of spawns){
+    const model=models.get(spawn.model);
+    if(!model){ stats.missing.add(spawn.model); continue; }
+    const {footZ}=metricsFor(model);
+    const scale=(spawn.size||BASE_SIZE)/BASE_SIZE;
+
+    // The spawn table carries no heading, so derive a stable pseudo-heading
+    // from the position - better than every NPC facing due north.
+    const heading=((Math.sin(spawn.x*12.9898+spawn.y*78.233)*43758.5453)%1+1)%1*Math.PI*2;
+    const c=Math.cos(heading)*scale,s=Math.sin(heading)*scale;
+    const xform=[c,s,0,0, -s,c,0,0, 0,0,scale,0, spawn.x,spawn.y,spawn.z,1];
+    const nxform=normalMatrixOf(xform);
+
+    // Body plus one head variant; models with several heads pick by texture.
+    const heads=model.meshes.filter((m)=>/HE\d\d_DMSPRITEDEF$/.test(m.name));
+    const head=heads.length?heads[Math.min(spawn.texture||0,heads.length-1)]:null;
+    const parts=model.meshes.filter((m)=>!heads.includes(m)).concat(head?[head]:[]);
+
+    stats.placed++;
+    stats.byModel[spawn.model]=(stats.byModel[spawn.model]||0)+1;
+
+    // Nameplate anchor: just above the model's crown, in GL space.
+    const {height}=metricsFor(model);
+    const topZ=spawn.z+(footZ+height)*scale+0.6;
+    labels.push({
+      name:spawn.name,
+      level:spawn.level,
+      // Proper-named NPCs (no leading article) are the rare/named mobs.
+      named:!(/^(a|an|the)\s/i.test(spawn.name)),
+      pos:[spawn.x,topZ,-spawn.y],
+    });
+
+    for(const part of parts){
+      const key=part.materialListRef+':'+spawn.texture;
+      let mats=matCache.get(key);
+      if(!mats){
+        mats=resolveMaterials(wld,wld.fragments[part.materialListRef],[chrArchive],textures)
+          .map((mat)=>{
+            if(!mat) return mat;
+            // Swap in the NPC's texture variant when that material exists.
+            const alt=variantMaterial(mat.name,spawn.texture);
+            if(alt===mat.name) return mat;
+            const altFrag=wld.byName.get(alt);
+            if(!altFrag) return mat;
+            const info=materialTextures(wld,altFrag);
+            const frames=info.files.filter((f)=>textures.get(f));
+            return frames.length?Object.assign({},mat,{name:alt,frames}):mat;
+          });
+        matCache.set(key,mats);
+      }
+      let tri=0;
+      for(const run of part.mesh.polyRuns){
+        const mat=mats[run.material];
+        if(!mat||!mat.frames.length||mat.mode===RENDER.INVISIBLE){ tri+=run.count; continue; }
+        const batch=builder.get('n:'+mat.name,{material:mat,isNpc:true});
+        builder.addRun(batch,part.mesh,tri,run.count,xform,nxform,null);
+        stats.tris+=run.count;
+        tri+=run.count;
+      }
+    }
+  }
+
+  const batches=[...builder.batches.values()].map((b)=>({
+    material:b.material,
+    isObject:false,
+    isNpc:true,
+    positions:new Float32Array(b.positions),
+    uvs:new Float32Array(b.uvs),
+    normals:new Float32Array(b.normals),
+    colors:new Float32Array(b.colors),
+    indices:new Uint32Array(b.indices),
+  }));
+  return {batches,labels,stats};
+}
+// --- capsule-vs-triangle-soup collision with a uniform grid broadphase --------
+// Works in GL space (Y up). Zone geometry only - placed objects (torches, grass,
+// bone piles) are decorative and would otherwise snag the player constantly.
+const COLL_CELL=48;
+
+function rayTriangle(ox,oy,oz,dx,dy,dz,t){
+  // Moller-Trumbore, double-sided. Returns distance along the ray or null.
+  const ax=t[0],ay=t[1],az=t[2];
+  const e1x=t[3]-ax,e1y=t[4]-ay,e1z=t[5]-az;
+  const e2x=t[6]-ax,e2y=t[7]-ay,e2z=t[8]-az;
+  const hx=dy*e2z-dz*e2y;
+  const hy=dz*e2x-dx*e2z;
+  const hz=dx*e2y-dy*e2x;
+  const a=e1x*hx+e1y*hy+e1z*hz;
+  if(Math.abs(a)<1e-9) return null;
+  const f=1/a;
+  const sx=ox-ax,sy=oy-ay,sz=oz-az;
+  const u=f*(sx*hx+sy*hy+sz*hz);
+  if(u<0||u>1) return null;
+  const qx=sy*e1z-sz*e1y;
+  const qy=sz*e1x-sx*e1z;
+  const qz=sx*e1y-sy*e1x;
+  const v=f*(dx*qx+dy*qy+dz*qz);
+  if(v<0||u+v>1) return null;
+  return f*(e2x*qx+e2y*qy+e2z*qz);
+}
+
+function rayTriangleDown(px,py,pz,t){
+  // Ray origin (px,py,pz) pointing (0,-1,0); returns hit height or null.
+  const ax=t[0],ay=t[1],az=t[2];
+  const e1x=t[3]-ax,e1y=t[4]-ay,e1z=t[5]-az;
+  const e2x=t[6]-ax,e2y=t[7]-ay,e2z=t[8]-az;
+  // h = dir x e2, with dir = (0,-1,0)
+  const hx=-e2z,hy=0,hz=e2x;
+  const a=e1x*hx+e1y*hy+e1z*hz;
+  if(Math.abs(a)<1e-9) return null;
+  const f=1/a;
+  const sx=px-ax,sy=py-ay,sz=pz-az;
+  const u=f*(sx*hx+sy*hy+sz*hz);
+  if(u<0||u>1) return null;
+  const qx=sy*e1z-sz*e1y;
+  const qy=sz*e1x-sx*e1z;
+  const qz=sx*e1y-sy*e1x;
+  const v=f*(-qy);
+  if(v<0||u+v>1) return null;
+  const dist=f*(e2x*qx+e2y*qy+e2z*qz);
+  return dist>=0?py-dist:null;
+}
+
+function closestPointOnTriangle(px,py,pz,t){
+  const ax=t[0],ay=t[1],az=t[2];
+  const bx=t[3],by=t[4],bz=t[5];
+  const cx=t[6],cy=t[7],cz=t[8];
+  const abx=bx-ax,aby=by-ay,abz=bz-az;
+  const acx=cx-ax,acy=cy-ay,acz=cz-az;
+  const apx=px-ax,apy=py-ay,apz=pz-az;
+  const d1=abx*apx+aby*apy+abz*apz;
+  const d2=acx*apx+acy*apy+acz*apz;
+  if(d1<=0&&d2<=0) return [ax,ay,az];
+  const bpx=px-bx,bpy=py-by,bpz=pz-bz;
+  const d3=abx*bpx+aby*bpy+abz*bpz;
+  const d4=acx*bpx+acy*bpy+acz*bpz;
+  if(d3>=0&&d4<=d3) return [bx,by,bz];
+  const vc=d1*d4-d3*d2;
+  if(vc<=0&&d1>=0&&d3<=0){
+    const v=d1/(d1-d3);
+    return [ax+abx*v,ay+aby*v,az+abz*v];
+  }
+  const cpx=px-cx,cpy=py-cy,cpz=pz-cz;
+  const d5=abx*cpx+aby*cpy+abz*cpz;
+  const d6=acx*cpx+acy*cpy+acz*cpz;
+  if(d6>=0&&d5<=d6) return [cx,cy,cz];
+  const vb=d5*d2-d1*d6;
+  if(vb<=0&&d2>=0&&d6<=0){
+    const w=d2/(d2-d6);
+    return [ax+acx*w,ay+acy*w,az+acz*w];
+  }
+  const va=d3*d6-d5*d4;
+  if(va<=0&&d4-d3>=0&&d5-d6>=0){
+    const w=(d4-d3)/((d4-d3)+(d5-d6));
+    return [bx+(cx-bx)*w,by+(cy-by)*w,bz+(cz-bz)*w];
+  }
+  const denom=1/(va+vb+vc);
+  const v=vb*denom,w=vc*denom;
+  return [ax+abx*v+acx*w,ay+aby*v+acy*w,az+abz*v+acz*w];
+}
+
+/** Samples the capsule segment to find the closest (triangle point, segment point) pair. */
+function closestSegmentTriangle(x0,y0,z0,x1,y1,z1,t){
+  let bestD=Infinity,bestTri=null,bestSeg=null;
+  const STEPS=6;
+  for(let i=0;i<=STEPS;i++){
+    const s=i/STEPS;
+    const px=x0+(x1-x0)*s,py=y0+(y1-y0)*s,pz=z0+(z1-z0)*s;
+    const q=closestPointOnTriangle(px,py,pz,t);
+    const dx=px-q[0],dy=py-q[1],dz=pz-q[2];
+    const d=dx*dx+dy*dy+dz*dz;
+    if(d<bestD){ bestD=d; bestTri=q; bestSeg=[px,py,pz]; }
+  }
+  return [bestTri,bestSeg];
+}
+
+class CollisionWorld{
+  constructor(batches){
+    const tris=[];
+    for(const b of batches){
+      if(b.isObject||b.isNpc) continue;
+      // Water surfaces and other blended materials are walk-through.
+      if(b.material.mode!==0x01&&b.material.mode!==0x13&&b.material.mode!==0x553) continue;
+      for(let i=0;i<b.indices.length;i+=3){
+        const a=b.indices[i]*3,c=b.indices[i+1]*3,d=b.indices[i+2]*3;
+        tris.push([
+          b.positions[a],b.positions[a+1],b.positions[a+2],
+          b.positions[c],b.positions[c+1],b.positions[c+2],
+          b.positions[d],b.positions[d+1],b.positions[d+2],
+        ]);
+      }
+    }
+    this.tris=tris;
+    this.grid=new Map();
+    for(let t=0;t<tris.length;t++){
+      const tri=tris[t];
+      const minX=Math.min(tri[0],tri[3],tri[6]),maxX=Math.max(tri[0],tri[3],tri[6]);
+      const minZ=Math.min(tri[2],tri[5],tri[8]),maxZ=Math.max(tri[2],tri[5],tri[8]);
+      for(let cx=Math.floor(minX/48);cx<=Math.floor(maxX/48);cx++){
+        for(let cz=Math.floor(minZ/48);cz<=Math.floor(maxZ/48);cz++){
+          const k=cx+','+cz;
+          let cell=this.grid.get(k);
+          if(!cell){ cell=[]; this.grid.set(k,cell); }
+          cell.push(t);
+        }
+      }
+    }
+  }
+
+  /** Triangle indices whose cell (cx, cz) or the 3x3 block around it. */
+  near(x,z,pad){
+    const out=[];
+    const cx=Math.floor(x/48),cz=Math.floor(z/48);
+    const span=Math.max(1,Math.ceil(pad/48));
+    for(let ix=cx-span;ix<=cx+span;ix++){
+      for(let iz=cz-span;iz<=cz+span;iz++){
+        const cell=this.grid.get(ix+','+iz);
+        if(cell) out.push(...cell);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Generic ray cast against the soup. Returns distance to the nearest hit, or
+   * `maxDist` if the ray reaches that far unobstructed.
+   */
+  raycast(ox,oy,oz,dx,dy,dz,maxDist){
+    let best=maxDist;
+    // Step along the ray so the grid lookup stays local rather than scanning
+    // every cell in the ray's bounding box.
+    const step=48*0.75;
+    for(let t=0;t<maxDist;t+=step){
+      const px=ox+dx*t,pz=oz+dz*t;
+      for(const ti of this.near(px,pz,step)){
+        const d=rayTriangle(ox,oy,oz,dx,dy,dz,this.tris[ti]);
+        if(d!==null&&d>=0&&d<best) best=d;
+      }
+      if(best<t) break; // already found a hit closer than we've marched
+    }
+    return best;
+  }
+
+  /** Nearest floor below (x, y, z); returns null if nothing is hit within maxDrop. */
+  floorAt(x,y,z,maxDrop=4096){
+    let best=null;
+    for(const ti of this.near(x,z,2)){
+      const hit=rayTriangleDown(x,y,z,this.tris[ti]);
+      if(hit!==null&&hit<=y+0.01&&y-hit<=maxDrop){
+        if(best===null||hit>best) best=hit;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Pushes a vertical capsule out of any triangle it intersects.
+   * `pos` is the capsule's bottom-centre (feet). Returns { pos, grounded }.
+   */
+  resolve(pos,radius,height){
+    const p=[pos[0],pos[1],pos[2]];
+    let grounded=false;
+    const segBottom=radius,segTop=height-radius;
+    for(let pass=0;pass<4;pass++){
+      let moved=false;
+      for(const ti of this.near(p[0],p[2],radius+2)){
+        // Closest point between the capsule's core segment and this triangle.
+        const [nearPt,onSeg]=closestSegmentTriangle(
+          p[0],p[1]+segBottom,p[2],
+          p[0],p[1]+segTop,p[2],this.tris[ti]);
+        const dx=onSeg[0]-nearPt[0],dy=onSeg[1]-nearPt[1],dz=onSeg[2]-nearPt[2];
+        const distSq=dx*dx+dy*dy+dz*dz;
+        if(distSq>=radius*radius||distSq<1e-12) continue;
+        const dist=Math.sqrt(distSq);
+        const push=radius-dist;
+        const nx=dx/dist,ny=dy/dist,nz=dz/dist;
+        p[0]+=nx*push; p[1]+=ny*push; p[2]+=nz*push;
+        if(ny>0.5) grounded=true;
+        moved=true;
+      }
+      if(!moved) break;
+    }
+    return {pos:p,grounded};
+  }
+}
+// --- renderer: one shader, one draw per material batch, WebGL1+2 compatible ---
+//
+// No VAOs: bind the four VBOs + IBO per draw. ~110 batches is nothing, and it
+// keeps the WebGL1 fallback path identical to the WebGL2 one.
+const MESH_VS=`attribute vec3 aPos;attribute vec2 aUV;attribute vec4 aColor;
+uniform mat4 uViewProj;
+varying vec2 vUV;varying vec4 vColor;varying vec3 vWorld;
+void main(){vUV=aUV;vColor=aColor;vWorld=aPos;gl_Position=uViewProj*vec4(aPos,1.0);}`;
+
+const MESH_FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex;
+uniform float uAlpha;
+uniform float uAlphaCutoff;
+uniform float uBrightness;
+uniform float uUseVertexColor;
+uniform vec3 uAmbient;
+uniform vec3 uEye;
+uniform float uHeadlamp;
+uniform vec3 uFogColor;
+uniform float uFogStart;
+uniform float uFogEnd;
+varying vec2 vUV;varying vec4 vColor;varying vec3 vWorld;
+void main(){
+  vec4 tex=texture2D(uTex,vUV);
+  if(uAlphaCutoff>0.0&&tex.a<uAlphaCutoff) discard;
+  // Placed objects bake their lighting into vertex colors; zone geometry relies
+  // on ambient + headlamp only.
+  vec3 light=mix(vec3(1.0),clamp(vec3(uAmbient)+vColor.rgb,0.0,1.0),uUseVertexColor);
+  vec3 rgb=tex.rgb*light*uBrightness;
+  float dist=length(vWorld-uEye);
+  rgb+=tex.rgb*uHeadlamp*clamp(1.0-dist/220.0,0.0,1.0);
+  float fog=clamp((dist-uFogStart)/max(uFogEnd-uFogStart,1.0),0.0,1.0);
+  rgb=mix(rgb,uFogColor,fog);
+  gl_FragColor=vec4(rgb,tex.a*uAlpha);
+}`;
+
+const TRANSPARENT_MODES=new Set([0x05,0x09,0x0a]);
+const MODE_ALPHA={0x05:0.5,0x09:0.75,0x0a:0.25};
+
+class MeshRenderer{
+  constructor(canvas){
+    const opts={antialias:true,alpha:false,depth:true,powerPreference:'high-performance'};
+    let gl=canvas.getContext('webgl2',opts);
+    this.isGL2=!!gl;
+    if(!gl) gl=canvas.getContext('webgl',opts)||canvas.getContext('experimental-webgl',opts);
+    if(!gl) throw new Error('WebGL unavailable in this browser');
+    if(!this.isGL2) this.uintIdx=gl.getExtension('OES_element_index_uint');
+    this.gl=gl;
+    this.canvas=canvas;
+    const vs=this.compile(gl.VERTEX_SHADER,MESH_VS);
+    const fs=this.compile(gl.FRAGMENT_SHADER,MESH_FS);
+    const prog=gl.createProgram();
+    gl.attachShader(prog,vs); gl.attachShader(prog,fs); gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    this.prog=prog;
+    this.a={
+      pos:gl.getAttribLocation(prog,'aPos'),
+      uv:gl.getAttribLocation(prog,'aUV'),
+      col:gl.getAttribLocation(prog,'aColor'),
+    };
+    this.u={};
+    for(const n of ['uViewProj','uTex','uAlpha','uAlphaCutoff','uBrightness','uUseVertexColor','uAmbient','uEye','uHeadlamp','uFogColor','uFogStart','uFogEnd'])
+      this.u[n]=gl.getUniformLocation(prog,n);
+    this.textures=new Map(); // name -> {gl,w,h} | null
+    this.drawables=[];
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  }
+  compile(type,src){
+    const gl=this.gl,s=gl.createShader(type);
+    gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  /** Uploads a decoded RGBA image. NPOT textures on WebGL1 cannot mip, so they get LINEAR. */
+  uploadTexture(name,img){
+    const gl=this.gl;
+    const tex=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,img.width,img.height,0,gl.RGBA,gl.UNSIGNED_BYTE,img.rgba);
+    const pot=(img.width&(img.width-1))===0&&(img.height&(img.height-1))===0;
+    const mip=pot||this.isGL2;
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+    if(mip) gl.generateMipmap(gl.TEXTURE_2D);
+    const aniso=this.isGL2?null:this.gl.getExtension('EXT_texture_filter_anisotropic');
+    if(aniso){
+      const max=this.gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+      this.gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,max));
+    }
+    this.textures.set(name,{gl:tex,w:img.width,h:img.height});
+  }
+  /** Builds GPU buffers for every batch and uploads every texture the batches need. */
+  load(zone){
+    const gl=this.gl;
+    this.drawables=[];
+    for(const b of zone.batches){
+      for(const frame of b.material.frames){
+        if(!this.textures.has(frame)){
+          const img=zone.textures.get(frame)||null;
+          this.textures.set(frame,img?{gl:null,img}:null);
+          if(img) this.uploadTexture(frame,img);
+        }
+      }
+      const maxIdx=b.positions.length/3-1;
+      let indexType,indexBytes;
+      if(this.isGL2||this.uintIdx){ indexType=gl.UNSIGNED_INT; indexBytes=4; }
+      else if(maxIdx<65536){ indexType=gl.UNSIGNED_SHORT; indexBytes=2; }
+      else continue; // batch too big for the fallback index width; skip it
+      const mk=(data,target)=>{
+        const buf=gl.createBuffer();
+        gl.bindBuffer(target,buf);
+        gl.bufferData(target,data,gl.STATIC_DRAW);
+        return buf;
+      };
+      this.drawables.push({
+        batch:b,
+        pos:mk(b.positions,gl.ARRAY_BUFFER),
+        uv:mk(b.uvs,gl.ARRAY_BUFFER),
+        col:mk(b.colors,gl.ARRAY_BUFFER),
+        ibo:mk(b.indices,gl.ELEMENT_ARRAY_BUFFER),
+        indexType,
+        count:b.indices.length,
+        frames:b.material.frames,
+        mode:b.material.mode,
+        alpha:b.material.mode===0x01?1:(MODE_ALPHA[b.material.mode]||1),
+        cutoff:b.material.mode===0x13?0.5:0,
+      });
+    }
+  }
+  render(viewProj,eye,opts,timeMs){
+    const gl=this.gl;
+    const {width,height}=this.canvas;
+    gl.viewport(0,0,width,height);
+    gl.clearColor(opts.fogColor[0],opts.fogColor[1],opts.fogColor[2],1);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.prog);
+    gl.uniformMatrix4fv(this.u.uViewProj,false,viewProj);
+    gl.uniform1f(this.u.uBrightness,opts.brightness);
+    gl.uniform3fv(this.u.uAmbient,opts.ambient);
+    gl.uniform1f(this.u.uUseVertexColor,opts.vertexColor?1:0);
+    gl.uniform3fv(this.u.uEye,eye);
+    gl.uniform1f(this.u.uHeadlamp,opts.headlamp);
+    gl.uniform3fv(this.u.uFogColor,opts.fogColor);
+    gl.uniform1f(this.u.uFogStart,opts.fogStart);
+    gl.uniform1f(this.u.uFogEnd,opts.fogEnd);
+    if(opts.cull){ gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
+    else gl.disable(gl.CULL_FACE);
+    const bindAttr=(loc,buf,size)=>{
+      gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);
+    };
+    let calls=0,tris=0;
+    for(let pass=0;pass<2;pass++){
+      if(pass===1){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+      else { gl.disable(gl.BLEND); gl.depthMask(true); }
+      for(const d of this.drawables){
+        const transparent=TRANSPARENT_MODES.has(d.mode);
+        if((pass===1)!==transparent) continue;
+        if(d.batch.isNpc&&!opts.showNpcs) continue;
+        if(d.batch.isObject&&!opts.showObjects) continue;
+        let frame=d.frames[0];
+        if(d.batch.material.animated&&d.frames.length>1){
+          frame=d.frames[Math.floor(timeMs/Math.max(d.batch.material.delayMs,50))%d.frames.length];
+        }
+        const tex=this.textures.get(frame);
+        if(!tex||!tex.gl) continue;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D,tex.gl);
+        gl.uniform1i(this.u.uTex,0);
+        gl.uniform1f(this.u.uAlpha,d.alpha);
+        gl.uniform1f(this.u.uAlphaCutoff,d.cutoff);
+        bindAttr(this.a.pos,d.pos,3);
+        bindAttr(this.a.uv,d.uv,2);
+        bindAttr(this.a.col,d.col,4);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.ibo);
+        gl.drawElements(gl.TRIANGLES,d.count,d.indexType,0);
+        calls++; tris+=d.count/3;
+      }
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    return {calls,tris};
+  }
+}
+// --- map.txt / .emt parsers (minimap + sound markers) -------------------------
+// map.txt: "L x1,y1,z1, x2,y2,z2, r,g,b" line segments in EQ coordinates.
+function parseGeometry(text){
+  const segs=[];
+  for(const line of text.split('\n')){
+    const t=line.trim();
+    if(t.charAt(0)!=='L') continue;
+    const f=t.replace(/,/g,' ').trim().split(/\s+/);
+    if(f.length<10) continue;
+    const n=[];
+    let ok=true;
+    for(let j=1;j<=9;j++){
+      const v=Number(f[j]);
+      if(!isFinite(v)){ok=false;break;}
+      n.push(v);
+    }
+    if(ok) segs.push({x1:n[0],y1:n[1],z1:n[2],x2:n[3],y2:n[4],z2:n[5],r:n[6],g:n[7],b:n[8]});
+  }
+  return segs;
+}
+// .emt: CSV event markers; column 8/9/10 are y/x/z per the PQDI export order.
+function parseEMT(text){
+  const out=[];
+  for(const line of text.split('\n')){
+    const t=line.trim();
+    if(!t||t.charAt(0)===';') continue;
+    const f=t.split(',');
+    if(f.length<13) continue;
+    const x=Number(f[9]),y=Number(f[8]),z=Number(f[10]);
+    if(!isFinite(x)||!isFinite(y)||!isFinite(z)) continue;
+    out.push({file:f[1],x,y,z,radius:Number(f[11])||0});
+  }
+  return out;
+}
+
+// --- app: boot, movement, HUD, minimap, nameplates ----------------------------
+//
+// Assets load from window.BBDATA when present (generate locally with
+// gen_bbdata.mjs; works from file:// with no server), else fetch() from
+// data/ or ../data/ so the page can sit in a subfolder of the repo.
+function mat4Perspective(fovY,aspect,near,far){
+  const f=1/Math.tan(fovY/2),nf=1/(near-far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(ex,ey,ez,cx,cy,cz,ux,uy,uz){
+  let zx=ex-cx,zy=ey-cy,zz=ez-cz;
+  let l=Math.sqrt(zx*zx+zy*zy+zz*zz)||1;
+  zx/=l;zy/=l;zz/=l;
+  let xx=uy*zz-uz*zy,xy=uz*zx-ux*zz,xz=ux*zy-uy*zx;
+  l=Math.sqrt(xx*xx+xy*xy+xz*xz);
+  if(l<1e-6){xx=1;xy=0;xz=0;l=1;}
+  xx/=l;xy/=l;xz/=l;
+  const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*ex+xy*ey+xz*ez),-(yx*ex+yy*ey+yz*ez),-(zx*ex+zy*ey+zz*ez),1]);
+}
+function mat4Mul(a,b){
+  const o=new Float32Array(16);
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++){
+    o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  }
+  return o;
+}
+
+globalThis.BBCore={readPFSArchive:readPFSArchive,decodeImage:decodeImage,parseWLD:parseWLD,materialTextures:materialTextures,buildZone:buildZone,buildNPCs:buildNPCs,CollisionWorld:CollisionWorld,MeshRenderer:MeshRenderer,parseGeometry:parseGeometry,parseEMT:parseEMT,mat4Perspective:mat4Perspective,mat4LookAt:mat4LookAt,mat4Mul:mat4Mul};
+
+(async function(){
+globalThis.__BBTEST={get state(){return state},get step(){return step},get resetSpawn(){return resetSpawn},get diag(){return diag},get collision(){return collision},set collision(v){collision=v},set segs(v){segs=v},get bounds(){return zoneBounds},set bounds(v){zoneBounds=v}};
+if(typeof document==='undefined'||typeof window==='undefined') return;
+const $=function(id){return document.getElementById(id);};
+const BBDATA=window.BBDATA||null;
+function b64ToU8(s){
+  const bin=atob(s),u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  return u;
+}
+const DATA_DIRS=['data/','../data/'];
+async function fetchAsset(name,asText){
+  for(const d of DATA_DIRS){
+    try{
+      const r=await fetch(d+name);
+      if(!r.ok) continue;
+      return asText?await r.text():new Uint8Array(await r.arrayBuffer());
+    }catch(e){/* prefix not served; try the next */}
+  }
+  throw new Error('cannot load '+name+' (tried '+DATA_DIRS.join(', ')+')');
+}
+async function loadBytes(name){
+  if(BBDATA&&BBDATA[name]) return b64ToU8(BBDATA[name]);
+  return fetchAsset(name,false);
+}
+async function loadText(name){
+  if(BBDATA&&BBDATA[name]) return new TextDecoder().decode(b64ToU8(BBDATA[name]));
+  return fetchAsset(name,true);
+}
+
+const EYE_HEIGHT=5,PLAYER_RADIUS=2,PLAYER_HEIGHT=6,RUN_MULT=2.2,GRAVITY=90,JUMP_SPEED=34;
+const OPTS={
+  brightness:1,ambient:[0.7,0.7,0.7],headlamp:0.22,vertexColor:true,
+  showObjects:true,showNpcs:true,showNames:true,cull:false,
+  fogColor:[0.03,0.04,0.05],fogStart:400,fogEnd:900,
+  fov:60,moveSpeed:45,
+};
+const state={pos:[0,0,0],vel:[0,0,0],yaw:0,pitch:0,grounded:false,noclip:false,keys:new Set()};
+
+const loadEl=$('load'),barEl=$('barfill'),txtEl=$('loadtxt'),errEl=$('err');
+function progress(p,msg){barEl.style.width=(Math.max(0,Math.min(1,p))*100).toFixed(1)+'%';if(msg)txtEl.textContent=msg;}
+function fail(e){
+  console.error(e);
+  errEl.textContent=(e&&e.message?e.message:String(e))+' · serve the repo root and open this page under it, or run node gen_bbdata.mjs beside a data/ dir for file:// use';
+  loadEl.classList.remove('done');
+}
+
+let renderer=null,collision=null,zoneBounds=null,zoneStats=null,npcStats=null;
+let segs=[],emts=[],npcSpawns=[],npcLabels=[];
+const diag={falls:0};
+const SPAWN_EQ=[-155,-30,59,1.62];
+function resetSpawn(keepLook){
+  state.pos=[SPAWN_EQ[0],SPAWN_EQ[2],-SPAWN_EQ[1]];
+  if(!keepLook){state.yaw=SPAWN_EQ[3]||0;state.pitch=-0.15;}
+  state.vel=[0,0,0];
+}
+
+// map.txt line segments double as the minimap and as a coarse floor snap for
+// teleports; collision handles actual walking.
+function snapFloor(x,y,above){
+  let best=null;
+  for(const s of segs){
+    const dx=s.x2-s.x1,dy=s.y2-s.y1;
+    const L2=dx*dx+dy*dy;
+    let t=L2>0?((x-s.x1)*dx+(y-s.y1)*dy)/L2:0;
+    t=Math.max(0,Math.min(1,t));
+    const qx=s.x1+t*dx,qy=s.y1+t*dy;
+    if(Math.hypot(x-qx,y-qy)<25){
+      const z=s.z1+t*(s.z2-s.z1);
+      // above mode: lowest sheet above the threshold (rescue after punching
+      // through a floor); default: highest floor near the point (spawn/tp)
+      if(above!=null){if(z>above&&z<above+100&&(best==null||z<best))best=z;}
+      else if(best==null||z>best)best=z;
+    }
+  }
+  return best==null?null:best+2.5;
+}
+
+function step(dt){
+  const k=state.keys;
+  const speed=OPTS.moveSpeed*(k.has('ShiftLeft')||k.has('ShiftRight')?RUN_MULT:1);
+  const strafe=(k.has('KeyD')?1:0)-(k.has('KeyA')?1:0);
+  const forward=(k.has('KeyW')?1:0)-(k.has('KeyS')?1:0);
+  const cosY=Math.cos(state.yaw),sinY=Math.sin(state.yaw);
+  let wishX=strafe*cosY+forward*sinY;
+  let wishZ=strafe*sinY-forward*cosY;
+  const len=Math.hypot(wishX,wishZ);
+  if(len>0){wishX/=len;wishZ/=len;}
+  if(state.noclip){
+    const cp=Math.cos(state.pitch),sp=Math.sin(state.pitch);
+    const fly=speed*1.6;
+    const up=(k.has('Space')?1:0)-((k.has('KeyC')||k.has('ControlLeft'))?1:0);
+    // right = forward x up, at yaw 0 that is +X
+    state.pos[0]+=(sinY*cp*forward+cosY*strafe)*fly*dt;
+    state.pos[1]+=(sp*forward+up)*fly*dt;
+    state.pos[2]+=(-cosY*cp*forward+sinY*strafe)*fly*dt;
+    return;
+  }
+  state.vel[0]=wishX*speed;
+  state.vel[2]=wishZ*speed;
+  if(state.grounded&&k.has('Space')){state.vel[1]=JUMP_SPEED;state.grounded=false;}
+  state.vel[1]-=GRAVITY*dt;
+  // substeps keep fast movement from tunneling through thin walls
+  const steps=Math.max(1,Math.ceil(speed*dt/2));
+  const sub=dt/steps;
+  // grounded must persist across substeps: a substep that does not move
+  // reports no contact and would otherwise flap the state off every frame
+  let groundedNow=false;
+  for(let i=0;i<steps;i++){
+    state.pos[0]+=state.vel[0]*sub;
+    state.pos[1]+=state.vel[1]*sub;
+    state.pos[2]+=state.vel[2]*sub;
+    const r=collision.resolve(state.pos,PLAYER_RADIUS,PLAYER_HEIGHT);
+    state.pos=r.pos;
+    if(r.grounded)groundedNow=true;
+  }
+  if(groundedNow&&state.vel[1]<0)state.vel[1]=0;
+  state.grounded=groundedNow;
+  // free-fall rescue: dropping fast with no contact means the s3d floor sheet
+  // may be missing under us; map.txt segments are an independent floor source,
+  // so snap to them instead of falling through the world
+  if(state.vel[1]<-60&&!groundedNow){
+    const f=snapFloor(state.pos[0],-state.pos[2],state.pos[1]);
+    if(f!=null){state.pos[1]=f;state.vel[1]=0;groundedNow=true;state.grounded=true;diag.falls++;}
+  }
+  if(state.pos[1]<zoneBounds.min[1]-40){resetSpawn(true);diag.falls++;}
+}
+
+const NPC_COL={GNN:'#e0a44c',SNA:'#7ce07c',FIS:'#6cd0ff',BEA:'#d08a5a',HUM:'#ffffff'};
+let bMinX=1e9,bMaxX=-1e9,bMinY=1e9,bMaxY=-1e9;
+function extendBounds(x,y){if(x<bMinX)bMinX=x;if(x>bMaxX)bMaxX=y>y?x:x;if(y<bMinY)bMinY=y;if(y>bMaxY)bMaxY=y;}
+function extend(x,y){if(x<bMinX)bMinX=x;if(x>bMaxX)bMaxX=x;if(y<bMinY)bMinY=y;if(y>bMaxY)bMaxY=y;}
+
+const mCv=$('mini'),mG=mCv.getContext('2d');
+const MPAD=12;
+let mSc=1;
+function fitMap(){
+  const spanX=bMaxX-bMinX,spanY=bMaxY-bMinY;
+  mSc=Math.min((mCv.width-2*MPAD)/spanX,(mCv.height-2*MPAD)/spanY);
+}
+function toMX(x){return MPAD+(x-bMinX)*mSc;}
+function toMY(y){return mCv.height-MPAD-(y-bMinY)*mSc;}
+function mFromPx(px){return bMinX+(px-MPAD)/mSc;}
+function mFromPy(py){return bMinY+(mCv.height-MPAD-py)/mSc;}
+let showAll=false,zr=45;
+function drawMap(){
+  mG.clearRect(0,0,mCv.width,mCv.height);
+  mG.fillStyle='#020a12';
+  mG.fillRect(0,0,mCv.width,mCv.height);
+  mG.lineWidth=1;
+  const camZ=state.pos[1];
+  for(const s of segs){
+    const mz=(s.z1+s.z2)*0.5;
+    const dz=Math.abs(mz-camZ);
+    let a;
+    if(showAll) a=0.13;
+    else{
+      if(dz>zr) continue;
+      a=0.95*(1-0.7*dz/zr);
+    }
+    mG.strokeStyle='rgba('+s.r+','+s.g+','+s.b+','+a.toFixed(2)+')';
+    mG.beginPath();
+    mG.moveTo(toMX(s.x1),toMY(s.y1));
+    mG.lineTo(toMX(s.x2),toMY(s.y2));
+    mG.stroke();
+  }
+  for(const e of emts){
+    mG.fillStyle=/xmi/i.test(e.file||'')?'rgba(230,120,255,.9)':'rgba(90,200,255,.9)';
+    mG.fillRect(toMX(e.x)-1.5,toMY(e.y)-1.5,3,3);
+  }
+  for(const n of npcSpawns){
+    mG.fillStyle=NPC_COL[String(n.model||'').toUpperCase()]||'#fff';
+    mG.beginPath();
+    mG.arc(toMX(n.x),toMY(n.y),2.2,0,6.2832);
+    mG.fill();
+  }
+  const px=toMX(state.pos[0]),py=toMY(-state.pos[2]);
+  const a0=Math.atan2(-Math.cos(state.yaw),Math.sin(state.yaw));
+  mG.strokeStyle='rgba(200,240,255,.3)';
+  mG.beginPath();
+  mG.moveTo(px+Math.cos(a0-0.5)*30,py+Math.sin(a0-0.5)*30);
+  mG.lineTo(px,py);
+  mG.lineTo(px+Math.cos(a0+0.5)*30,py+Math.sin(a0+0.5)*30);
+  mG.stroke();
+  mG.fillStyle='#fff';
+  mG.beginPath();
+  mG.moveTo(px+Math.cos(a0)*7,py+Math.sin(a0)*7);
+  mG.lineTo(px+Math.cos(a0+2.5)*5,py+Math.sin(a0+2.5)*5);
+  mG.lineTo(px+Math.cos(a0-2.5)*5,py+Math.sin(a0-2.5)*5);
+  mG.closePath();
+  mG.fill();
+  mG.fillStyle='#5b7a94';
+  mG.font='10px sans-serif';
+  mG.fillText('BLACKBURROW',8,14);
+  mG.fillText('z '+(showAll?'all':'±'+zr)+'  @ '+camZ.toFixed(0),8,mCv.height-8);
+}
+
+// --- nameplates ----------------------------------------------------------------
+const NAME_NEAR_DIST=25,NAME_FAR_DIST=90,NAME_NEAR_PX=17,NAME_FAR_PX=12;
+function buildNameplates(){
+  const box=$('names');
+  box.textContent='';
+  npcLabels=[];
+  for(const label of npcLabelsSrc){
+    const el=document.createElement('div');
+    el.className='np '+(label.named?'named':'norm');
+    el.textContent=label.name;
+    const lv=document.createElement('span');
+    lv.className='lv';
+    lv.textContent=' Lv '+label.level;
+    el.appendChild(lv);
+    box.appendChild(el);
+    npcLabels.push({el,pos:label.pos,shown:false});
+  }
+}
+let npcLabelsSrc=[];
+function updateNameplates(vp,eye,cw,ch){
+  for(const np of npcLabels){
+    let show=false;
+    if(OPTS.showNames){
+      const x=np.pos[0],y=np.pos[1],z=np.pos[2];
+      const c3=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+      if(c3>0.001){
+        const ndx=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/c3;
+        const ndy=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/c3;
+        const sx=(ndx*0.5+0.5)*cw,sy=(0.5-ndy*0.5)*ch;
+        const dist=Math.hypot(x-eye[0],y-eye[1],z-eye[2]);
+        if(sx>-80&&sx<cw+80&&sy>-40&&sy<ch+40&&dist<250){
+          show=true;
+          const t=Math.max(0,Math.min(1,(dist-NAME_NEAR_DIST)/(NAME_FAR_DIST-NAME_NEAR_DIST)));
+          np.el.style.fontSize=(NAME_NEAR_PX+(NAME_FAR_PX-NAME_NEAR_PX)*t).toFixed(1)+'px';
+          np.el.style.left=sx.toFixed(0)+'px';
+          np.el.style.top=sy.toFixed(0)+'px';
+        }
+      }
+    }
+    if(show!==np.shown){np.shown=show;np.el.style.display=show?'block':'none';}
+  }
+}
+
+// --- input ----------------------------------------------------------------------
+const canvas=$('gl');
+canvas.addEventListener('click',function(){
+  if(document.pointerLockElement!==canvas) canvas.requestPointerLock();
+});
+document.addEventListener('pointerlockchange',function(){
+  $('clickme').classList.toggle('hide',document.pointerLockElement===canvas);
+});
+document.addEventListener('mousemove',function(e){
+  if(document.pointerLockElement!==canvas) return;
+  state.yaw+=e.movementX*0.0022;
+  state.pitch-=e.movementY*0.0022;
+  state.pitch=Math.max(-1.55,Math.min(1.55,state.pitch));
+});
+window.addEventListener('keydown',function(e){
+  if(e.code==='Space') e.preventDefault();
+  state.keys.add(e.code);
+  if(e.code==='KeyR') resetSpawn();
+  else if(e.code==='KeyH') $('help').classList.toggle('hide');
+  else if(e.code==='KeyM') $('mini').classList.toggle('hide');
+  else if(e.code==='KeyX') showAll=!showAll;
+  else if(e.code==='BracketLeft') zr=Math.max(5,zr-10);
+  else if(e.code==='BracketRight') zr=Math.min(250,zr+10);
+  else if(e.code==='KeyF') state.noclip=!state.noclip;
+  else if(e.code==='KeyN') OPTS.showNpcs=!OPTS.showNpcs;
+  else if(e.code==='KeyO') OPTS.showObjects=!OPTS.showObjects;
+});
+window.addEventListener('keyup',function(e){state.keys.delete(e.code);});
+window.addEventListener('blur',function(){state.keys.clear();});
+mCv.addEventListener('click',function(e){
+  const r=e.currentTarget.getBoundingClientRect();
+  const wx=mFromPx(e.clientX-r.left),wy=mFromPy(e.clientY-r.top);
+  if(!isFinite(wx)||!isFinite(wy)) return;
+  state.pos[0]=wx;
+  state.pos[2]=-wy;
+  const z=snapFloor(wx,wy);
+  if(z!=null) state.pos[1]=z;
+  state.vel=[0,0,0];
+});
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.floor(window.innerWidth*dpr),h=Math.floor(window.innerHeight*dpr);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+}
+window.addEventListener('resize',resize);
+
+// --- main loop -------------------------------------------------------------------
+let lastT=0,fpsEma=60,mapAcc=0,hudAcc=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  resize();
+  const dt=Math.min(0.05,(now-lastT)/1000)||0.016;
+  lastT=now;
+  fpsEma+=(1/Math.max(dt,0.0001)-fpsEma)*0.05;
+  step(dt);
+  const eye=[state.pos[0],state.pos[1]+EYE_HEIGHT,state.pos[2]];
+  const cp=Math.cos(state.pitch),sp=Math.sin(state.pitch);
+  const cy=Math.cos(state.yaw),sy=Math.sin(state.yaw);
+  const dir=[sy*cp,sp,-cy*cp];
+  const view=mat4LookAt(eye[0],eye[1],eye[2],eye[0]+dir[0],eye[1]+dir[1],eye[2]+dir[2],0,1,0);
+  const proj=mat4Perspective(OPTS.fov*Math.PI/180,canvas.width/Math.max(canvas.height,1),0.5,2500);
+  const vp=mat4Mul(proj,view);
+  const drawn=renderer.render(vp,eye,OPTS,now);
+  updateNameplates(vp,eye,canvas.clientWidth,canvas.clientHeight);
+  mapAcc+=dt;
+  if(mapAcc>0.066){mapAcc=0;drawMap();}
+  hudAcc+=dt;
+  if(hudAcc>0.25){
+    hudAcc=0;
+    $('hPos').textContent=state.pos[0].toFixed(0)+', '+(-state.pos[2]).toFixed(0)+', '+state.pos[1].toFixed(0);
+    $('hFps').textContent=fpsEma.toFixed(0);
+    $('hSeg').textContent=drawn.calls+' draws · '+(drawn.tris/1000).toFixed(0)+'k tris';
+    let dg=$('diag');
+    if(!dg){dg=document.createElement('div');dg.id='diag';dg.style.cssText='position:absolute;left:8px;top:8px;font:11px/1.4 monospace;color:#7fd4a8;text-shadow:0 1px 2px #000;pointer-events:none';document.body.appendChild(dg);}
+    dg.textContent='v5 g:'+(state.grounded?1:0)+' y:'+state.pos[1].toFixed(1)+' yaw:'+state.yaw.toFixed(2)+' falls:'+diag.falls;
+    $('hNpc').textContent=npcStats.placed+' npcs · '+npcStats.missing.size+' missing models';
+    $('hZf').textContent=(showAll?'all':'±'+zr)+' @ z='+state.pos[1].toFixed(0)+(state.noclip?' · fly':'')+(state.grounded?'':' · air');
+  }
+}
+
+// --- boot -------------------------------------------------------------------------
+async function boot(){
+  progress(0.02,'reading zone manifest…');
+  const zones=JSON.parse(await loadText('zones.json'));
+  const zentry=zones.find(function(z){return z.id==='blackburrow';})||zones[0];
+  const sp=(zentry&&zentry.spawn)||SPAWN_EQ;
+  SPAWN_EQ[0]=sp[0];SPAWN_EQ[1]=sp[1];SPAWN_EQ[2]=sp[2];SPAWN_EQ[3]=sp[3]||0;
+  progress(0.05,'reading spawns…');
+  const npcJson=JSON.parse(await loadText('blackburrow_npcs.json'));
+  npcSpawns=npcJson.spawns||npcJson||[];
+  progress(0.09,'reading cave map…');
+  segs=parseGeometry(await loadText('blackburrow_map.txt'));
+  if(!segs.length) throw new Error('no geometry parsed from blackburrow_map.txt');
+  progress(0.12,'reading sound markers…');
+  try{emts=parseEMT(await loadText('blackburrow.emt'));}catch(e){console.warn('emt load failed',e);}
+  progress(0.16,'opening archives…');
+  const zoneBuf=await loadBytes('blackburrow.s3d');
+  const objBuf=await loadBytes('blackburrow_obj.s3d');
+  const obj2Buf=await loadBytes('blackburrow_2_obj.s3d');
+  const chrBuf=await loadBytes('blackburrow_chr.s3d');
+  progress(0.24,'inflating zone archive…');
+  const zoneArc=await readPFSArchive(zoneBuf);
+  const objArc=await readPFSArchive(objBuf);
+  const obj2Arc=await readPFSArchive(obj2Buf);
+  progress(0.4,'inflating chr archive…');
+  const chrArc=await readPFSArchive(chrBuf);
+  progress(0.55,'building zone geometry…');
+  const zone=buildZone(zoneArc,[objArc,obj2Arc]);
+  zoneBounds=zone.bounds;
+  zoneStats=zone.stats;
+  progress(0.7,'skinning npc models…');
+  const npc=buildNPCs(chrArc,npcSpawns,zone.textures);
+  npcStats=npc.stats;
+  npcLabelsSrc=npc.labels;
+  zone.batches.push(...npc.batches);
+  progress(0.82,'uploading textures…');
+  renderer=new MeshRenderer(canvas);
+  renderer.load(zone);
+  progress(0.94,'building collision…');
+  collision=new CollisionWorld(zone.batches);
+  window.BBDBG={renderer,state,OPTS,zone};
+  for(const s of segs){extend(s.x1,s.y1);extend(s.x2,s.y2);}
+  for(const n of npcSpawns) extend(n.x,n.y);
+  for(const e of emts) extend(e.x,e.y);
+  bMinX-=25;bMaxX+=25;bMinY-=25;bMaxY+=25;
+  fitMap();
+  buildNameplates();
+  resetSpawn();
+  // spawn on the real s3d floor: map.txt segments do not cover every room
+  // (the spawn hall is absent from them), so probe collision downward
+  {
+    let y=150,found=false;
+    while(y>-600){
+      state.pos[1]=y;
+      if(collision.resolve(state.pos,PLAYER_RADIUS,PLAYER_HEIGHT).grounded){found=true;break;}
+      y-=2;
+    }
+    state.pos[1]=found?y:SPAWN_EQ[2];
+  }
+  progress(0.97,'starting renderer…');
+  resize();
+  drawMap();
+  progress(1,'done');
+  loadEl.classList.add('done');
+  console.log('zone stats',zoneStats,'npc stats',npcStats,'batches',zone.batches.length,'textures',zone.textures.size);
+  requestAnimationFrame(frame);
+}
+boot().catch(fail);
+})();
+</script>
+</body>
+</html>
