@@ -11,6 +11,36 @@ Written from scratch by an agent session reverse-engineering the same `data/`
 bytes as the root engine; no code is shared with `src/`. The zone assets are
 **not** duplicated here — the page reads them from the repo's top-level `data/`.
 
+## Vibe-coded in 19 prompts
+
+This started as "read the handoff file in this directory" and ended as the
+single-file engine above. Every prompt below is verbatim from the session
+transcript. The session ran against a local model, so there are no API bills;
+per-prompt token counts aren't metered either, hence Cost N/A throughout.
+
+| # | Prompt | Cost |
+|---|---|---|
+| 1 | read the handoff file in this directory | N/A |
+| 2 | i started this project using opencode (same model you're running) and it's a mess with weird wire frames that don't look right at all (a previous version with claude opus 5 worked great and had walls with textures), see if you can fix it to render proper walls, textures, etc. | N/A |
+| 3 | do everything you can, i'm going to step away, so run fully autonomously and accomplish as much as you can | N/A |
+| 4 | you can read anything from the original data directory that you need https://github.com/wesparish/eq-js-zoneloader/tree/main/data don't peek at the other files opus generated though, i want you to do your own work | N/A |
+| 5 | also it's weird that the gnolls are "billboards" instead of 3d textured characters, don't the 3d data files have the characters shapes encoded somehow to go with the textures? | N/A |
+| 6 | great, keep working through all of it | N/A |
+| 7 | also, can you set it up to run locally from the static html file instead of requiring a web server? not sure why the opencode did that | N/A |
+| 8 | the x-axis (left/right) is reversed) | N/A |
+| 9 | actually, movement in general looks wrong, not sure what's off, but ws and ad seem todo the same reversed thing? | N/A |
+| 10 | mouselook is totally fixed, but wasd is still broken - seems to move along the same axis (all keys), despite what direction i'm looking, w should move "forward", not move in the same direction regardless of my look | N/A |
+| 11 | also, after initially loading, i'm falling through the world until i hit space bar to "reset" | N/A |
+| 12 | wasd still only goes in a straight line, regardless of where i'm looking | N/A |
+| 13 | still fall through the world on initial loading | N/A |
+| 14 | ok the falling is fixed, but wasd still only goes one direction no matter where i'm looking, wasd all move in the same straight line forward and backwards from the staring direction you're facing | N/A |
+| 15 | as a test, walk forward, then yaw left 90, then walk forward again | N/A |
+| 16 | this looks great! https://github.com/wesparish/eq-js-zoneloader/tree/main lets add a new top-level folder here called ohmypi-qwen4-35B-A30 and put everything under this folder with a README.md similar to what's already in the project, i'll refactor the other work into a subdirectory separately, push a branch to the repo when you're done | N/A |
+| 17 | you can reference the pre-existing data folder at the top level, lets not commit the same binary files twice | N/A |
+| 18 | ignore the existing src and test top-level folders | N/A |
+| 19 | can you add the "Vibe-coded in" section with a similar prompts table from our history? you can set Cost to N/A for every row | N/A |
+| | **19 prompts** | **N/A** |
+
 ## Running
 
 Serve the repo root and open the page under it (the page fetches `data/`, then
