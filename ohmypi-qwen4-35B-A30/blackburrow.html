@@ -1605,7 +1605,7 @@ function resetSpawn(keepLook){
 
 // map.txt line segments double as the minimap and as a coarse floor snap for
 // teleports; collision handles actual walking.
-function snapFloor(x,y,above){
+function snapFloor(x,y){
   let best=null;
   for(const s of segs){
     const dx=s.x2-s.x1,dy=s.y2-s.y1;
@@ -1615,10 +1615,7 @@ function snapFloor(x,y,above){
     const qx=s.x1+t*dx,qy=s.y1+t*dy;
     if(Math.hypot(x-qx,y-qy)<25){
       const z=s.z1+t*(s.z2-s.z1);
-      // above mode: lowest sheet above the threshold (rescue after punching
-      // through a floor); default: highest floor near the point (spawn/tp)
-      if(above!=null){if(z>above&&z<above+100&&(best==null||z<best))best=z;}
-      else if(best==null||z>best)best=z;
+      if(best==null||z>best)best=z;
     }
   }
   return best==null?null:best+2.5;
@@ -1664,13 +1661,6 @@ function step(dt){
   }
   if(groundedNow&&state.vel[1]<0)state.vel[1]=0;
   state.grounded=groundedNow;
-  // free-fall rescue: dropping fast with no contact means the s3d floor sheet
-  // may be missing under us; map.txt segments are an independent floor source,
-  // so snap to them instead of falling through the world
-  if(state.vel[1]<-60&&!groundedNow){
-    const f=snapFloor(state.pos[0],-state.pos[2],state.pos[1]);
-    if(f!=null){state.pos[1]=f;state.vel[1]=0;groundedNow=true;state.grounded=true;diag.falls++;}
-  }
   if(state.pos[1]<zoneBounds.min[1]-40){resetSpawn(true);diag.falls++;}
 }
 
